@@ -1,0 +1,79 @@
+theory HardenedUnlinkability
+begin
+
+/*
+  Unlinkability of the hardened login, as observational equivalence (diff mode).
+
+  Left world : user A logs in twice; the second MSG1 carries the ratcheted pseudonym
+               P1 = h(P0 || SK1).
+  Right world: user A logs in once, then a DIFFERENT user B logs in once with its own
+               first pseudonym P0_B.
+  If no adversary can tell the two worlds apart, a network observer cannot link two
+  logins of one user. Masks are modelled as symmetric encryption under the hash key,
+  the server's replay cache as the restriction Unique; the adversary controls the
+  network, may replay, reorder and inject, and sees every message of both sessions.
+*/
+
+builtins: hashing, symmetric-encryption, diffie-hellman
+
+restriction Equality:
+  "All x y #i. Eq(x, y) @ #i ==> x = y"
+
+restriction Unique:
+  "All x #i #j. Unique(x) @ #i & Unique(x) @ #j ==> #i = #j"
+
+restriction OnlyOnce:
+  "All #i #j. Setup() @ #i & Setup() @ #j ==> #i = #j"
+
+rule Setup:
+  [ Fr(~ridA), Fr(~d1A), Fr(~ridB), Fr(~d1B) ]
+--[ Setup() ]->
+  [ UserFirst(~ridA, ~d1A),
+    UserSecond(diff(~ridA, ~ridB), diff(~d1A, ~d1B), diff('A', 'B')),
+    SrvFirst(~ridA, ~d1A, ~ridB, ~d1B) ]
+
+// ---- user A, first login ----
+rule U1_Send:
+  [ UserFirst(rid, d1), Fr(~ru), Fr(~t1) ]
+-->
+  [ Out(<h(<rid, d1, '0'>), senc(<'A', 'g'^~ru>, h(<rid, d1, ~t1>)), h(<rid, d1, 'A', 'g'^~ru, ~t1>), ~t1>),
+    U1Wait(rid, d1, ~ru) ]
+
+rule U1_Accept:
+  let sk = h(<'A', 'g'^~ru, d2, Rs, 'S', d1, Rs^~ru>) in
+  [ U1Wait(rid, d1, ~ru), In(<senc(<d2, Rs>, h(<'A', d1, t2>)), ms4, t2>) ]
+--[ Eq(ms4, h(<d2, Rs, d1, sk, t2>)) ]->
+  [ U1Done(h(<h(<rid, d1, '0'>), sk>)) ]
+
+// ---- second login: user A again (left) or user B (right) ----
+rule U2_Send:
+  [ U1Done(P1), UserSecond(rid, d1, U), Fr(~ru), Fr(~t1) ]
+-->
+  [ Out(<diff(P1, h(<rid, d1, '0'>)), senc(<U, 'g'^~ru>, h(<rid, d1, ~t1>)), h(<rid, d1, U, 'g'^~ru, ~t1>), ~t1>) ]
+
+// ---- the server ----
+// Its first session is with A in both worlds. Its second honest session is with A again
+// (left, under the ratcheted pseudonym) or with B (right, under B's first pseudonym): the
+// server's state for that session is the diff of the two, which is what lets the
+// equivalence be stated session by session.
+rule Server_First:
+  let P0 = h(<rid, d1, '0'>)
+      Rs = 'g'^~rs
+      d2 = h(<'A', 'S', Rs>)
+      sk = h(<'A', Ru, d2, Rs, 'S', d1, Ru^~rs>)
+  in
+  [ SrvFirst(rid, d1, ridB, d1B), In(<P0, senc(<'A', Ru>, h(<rid, d1, t1>)), ms2, t1>), Fr(~rs), Fr(~t2) ]
+--[ Eq(ms2, h(<rid, d1, 'A', Ru, t1>)), Unique(ms2) ]->
+  [ Out(<senc(<d2, Rs>, h(<'A', d1, ~t2>)), h(<d2, Rs, d1, sk, ~t2>), ~t2>),
+    SrvSecond(diff('A', 'B'), diff(rid, ridB), diff(d1, d1B), diff(h(<P0, sk>), h(<ridB, d1B, '0'>))) ]
+
+rule Server_Second:
+  let Rs = 'g'^~rs
+      d2 = h(<U, 'S', Rs>)
+      sk = h(<U, Ru, d2, Rs, 'S', d1, Ru^~rs>)
+  in
+  [ SrvSecond(U, rid, d1, P), In(<P, senc(<U, Ru>, h(<rid, d1, t1>)), ms2, t1>), Fr(~rs), Fr(~t2) ]
+--[ Eq(ms2, h(<rid, d1, U, Ru, t1>)), Unique(ms2) ]->
+  [ Out(<senc(<d2, Rs>, h(<U, d1, ~t2>)), h(<d2, Rs, d1, sk, ~t2>), ~t2>) ]
+
+end

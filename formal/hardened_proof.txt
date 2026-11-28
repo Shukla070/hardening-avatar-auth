@@ -1,0 +1,3030 @@
+maude tool: 'maude'
+ checking version: 3.1. OK.
+ checking installation: OK.
+[Theory AvatarLoginHardened] Theory loaded
+[Theory AvatarLoginHardened] Theory translated
+[Theory AvatarLoginHardened] Derivation checks started
+[Theory AvatarLoginHardened] Derivation checks ended
+[Theory AvatarLoginHardened] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+theory AvatarLoginHardened
+
+begin
+
+// Function signature and definition of the equational theory E
+
+builtins: diffie-hellman
+functions: fst/1, h/1, pair/2, sdec/2, senc/2, snd/1
+equations:
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2
+
+restriction Equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+restriction Unique:
+  "∀ x #i #j. ((Unique( x ) @ #i) ∧ (Unique( x ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x #i #j. ((Unique( x ) @ #i) ∧ (Unique( x ) @ #j)) ⇒ (#i = #j)"
+  */
+
+rule (modulo E) Register:
+   [ Fr( ~rid ), Fr( ~d1 ), Fr( ~pw ), Fr( ~bio ) ]
+  --[ Registered( $U, $S ), OnlyOnce( <$U, $S> ) ]->
+   [
+   !ServerRec( $S, $U, ~rid, ~d1 ),
+   !Device( $U, $S, senc(<~rid, ~d1>, h(<~pw, ~bio>)),
+            h(<~rid, ~d1, ~pw, ~bio, $U>)
+   ),
+   !Pw( $U, ~pw ), !Bio( $U, ~bio )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+restriction OnlyOnce:
+  "∀ x #i #j. ((OnlyOnce( x ) @ #i) ∧ (OnlyOnce( x ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x #i #j. ((OnlyOnce( x ) @ #i) ∧ (OnlyOnce( x ) @ #j)) ⇒ (#i = #j)"
+  */
+
+rule (modulo E) User_Send:
+   [
+   !Device( U, S, senc(<rid, d1>, h(<pw, bio>)), ug ), !Pw( U, pw ),
+   !Bio( U, bio ), Fr( ~ru ), Fr( ~t1 )
+   ]
+  --[ UserSend( U, S, 'g'^~ru, ~t1 ) ]->
+   [
+   Out( <h(<rid, d1, '0'>), senc(<U, 'g'^~ru>, h(<rid, d1, ~t1>)), 
+         h(<rid, d1, U, 'g'^~ru, ~t1>), ~t1>
+   ),
+   UserWait( U, S, rid, d1, ~ru, ~t1 )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Server_Respond:
+   [
+   !ServerRec( S, U, rid, d1 ),
+   In( <h(<rid, d1, '0'>), senc(<U, Ru>, h(<rid, d1, t1>)), ms2, t1> ),
+   Fr( ~rs ), Fr( ~t2 )
+   ]
+  --[
+  Eq( ms2, h(<rid, d1, U, Ru, t1>) ), Unique( ms2 ),
+  ServerAccept( S, U, Ru, t1,
+                h(<U, Ru, h(<U, S, 'g'^~rs>), 'g'^~rs, S, d1, Ru^~rs>)
+  )
+  ]->
+   [
+   Out( <senc(<h(<U, S, 'g'^~rs>), 'g'^~rs>, h(<U, d1, ~t2>)), 
+         h(<h(<U, S, 'g'^~rs>), 'g'^~rs, d1, 
+            h(<U, Ru, h(<U, S, 'g'^~rs>), 'g'^~rs, S, d1, Ru^~rs>), ~t2>), 
+         ~t2>
+   ),
+   !Key( h(<U, Ru, h(<U, S, 'g'^~rs>), 'g'^~rs, S, d1, Ru^~rs>) )
+   ]
+
+  /*
+  rule (modulo AC) Server_Respond:
+     [
+     !ServerRec( S, U, rid, d1 ),
+     In( <h(<rid, d1, '0'>), senc(<U, Ru>, h(<rid, d1, t1>)), ms2, t1> ),
+     Fr( ~rs ), Fr( ~t2 )
+     ]
+    --[
+    Eq( ms2, h(<rid, d1, U, Ru, t1>) ), Unique( ms2 ),
+    ServerAccept( S, U, Ru, t1,
+                  h(<U, Ru, h(<U, S, 'g'^~rs>), 'g'^~rs, S, d1, z>)
+    )
+    ]->
+     [
+     Out( <senc(<h(<U, S, 'g'^~rs>), 'g'^~rs>, h(<U, d1, ~t2>)), 
+           h(<h(<U, S, 'g'^~rs>), 'g'^~rs, d1, 
+              h(<U, Ru, h(<U, S, 'g'^~rs>), 'g'^~rs, S, d1, z>), ~t2>), 
+           ~t2>
+     ),
+     !Key( h(<U, Ru, h(<U, S, 'g'^~rs>), 'g'^~rs, S, d1, z>) )
+     ]
+    variants (modulo AC)
+    1. ~rs   = ~rs.16
+       Ru    = Ru.18
+       z     = Ru.18^~rs.16
+    
+    2. ~rs   = ~rs.73
+       Ru    = x.143^x.144
+       z     = x.143^(~rs.73*x.144)
+    
+    3. Ru    = DH_neutral
+       z     = DH_neutral
+  */
+
+rule (modulo E) User_Accept:
+   [
+   UserWait( U, S, rid, d1, ~ru, t1 ),
+   In( <senc(<d2, Rs>, h(<U, d1, t2>)), ms4, t2> )
+   ]
+  --[
+  Eq( ms4, h(<d2, Rs, d1, h(<U, 'g'^~ru, d2, Rs, S, d1, Rs^~ru>), t2>) ),
+  UserAccept( U, S, 'g'^~ru, t1, h(<U, 'g'^~ru, d2, Rs, S, d1, Rs^~ru>) )
+  ]->
+   [ !Key( h(<U, 'g'^~ru, d2, Rs, S, d1, Rs^~ru>) ) ]
+
+  /*
+  rule (modulo AC) User_Accept:
+     [
+     UserWait( U, S, rid, d1, ~ru, t1 ),
+     In( <senc(<d2, Rs>, h(<U, d1, t2>)), ms4, t2> )
+     ]
+    --[
+    Eq( ms4, h(<d2, Rs, d1, h(<U, 'g'^~ru, d2, Rs, S, d1, z>), t2>) ),
+    UserAccept( U, S, 'g'^~ru, t1, h(<U, 'g'^~ru, d2, Rs, S, d1, z>) )
+    ]->
+     [ !Key( h(<U, 'g'^~ru, d2, Rs, S, d1, z>) ) ]
+    variants (modulo AC)
+    1. ~ru   = ~ru.18
+       Rs    = Rs.19
+       z     = Rs.19^~ru.18
+    
+    2. ~ru   = ~ru.28
+       Rs    = z.39^inv(~ru.28)
+       z     = z.39
+    
+    3. ~ru   = ~ru.61
+       Rs    = x.119^x.120
+       z     = x.119^(~ru.61*x.120)
+    
+    4. ~ru   = ~ru.62
+       Rs    = x.121^inv((~ru.62*x.122))
+       z     = x.121^inv(x.122)
+    
+    5. ~ru   = ~ru.62
+       Rs    = x.121^(x.122*inv(~ru.62))
+       z     = x.121^x.122
+    
+    6. ~ru   = ~ru.63
+       Rs    = x.122^(x.123*inv((~ru.63*x.124)))
+       z     = x.122^(x.123*inv(x.124))
+    
+    7. Rs    = DH_neutral
+       z     = DH_neutral
+  */
+
+rule (modulo E) Reveal_Server_Record:
+   [ !ServerRec( S, U, rid, d1 ) ]
+  --[ RevealServer( S, U ) ]->
+   [ Out( <rid, d1> ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_Device:
+   [ !Device( U, S, hrid, ug ) ]
+  --[ RevealDevice( U ) ]->
+   [ Out( <hrid, ug> ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_Password:
+   [ !Pw( U, pw ) ] --[ RevealPw( U ) ]-> [ Out( pw ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_Biometric:
+   [ !Bio( U, bio ) ] --[ RevealBio( U ) ]-> [ Out( bio ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_Session_Key:
+   [ !Key( k ) ] --[ RevealSK( k ) ]-> [ Out( k ) ]
+
+  /* has exactly the trivial AC variant */
+
+lemma executable:
+  exists-trace
+  "∃ U S x t k #i #j.
+    ((((((ServerAccept( S, U, x, t, k ) @ #i) ∧
+         (UserAccept( U, S, x, t, k ) @ #j)) ∧
+        (¬(∃ A B #r. RevealServer( A, B ) @ #r))) ∧
+       (¬(∃ A #r. RevealDevice( A ) @ #r))) ∧
+      (¬(∃ A #r. RevealPw( A ) @ #r))) ∧
+     (¬(∃ A #r. RevealBio( A ) @ #r))) ∧
+    (¬(∃ k2 #r. RevealSK( k2 ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ U S x t k #i #j.
+  (ServerAccept( S, U, x, t, k ) @ #i) ∧ (UserAccept( U, S, x, t, k ) @ #j)
+ ∧
+  (∀ A B #r. (RevealServer( A, B ) @ #r) ⇒ ⊥) ∧
+  (∀ A #r. (RevealDevice( A ) @ #r) ⇒ ⊥) ∧
+  (∀ A #r. (RevealPw( A ) @ #r) ⇒ ⊥) ∧
+  (∀ A #r. (RevealBio( A ) @ #r) ⇒ ⊥) ∧
+  (∀ k2 #r. (RevealSK( k2 ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( !ServerRec( S, U, rid, d1 ) ▶₀ #i )
+  case Register
+  solve( UserWait( $U, $S, rid.1, ~d1, ~ru, t ) ▶₀ #j )
+    case User_Send
+    solve( !KU( senc(<h(<$U, $S, 'g'^~rs>), 'g'^~rs>, h(<$U, ~d1, t2.1>))
+           ) @ #vk.8 )
+      case Server_Respond
+      solve( !KU( ~t1 ) @ #vk.7 )
+        case User_Send
+        solve( !KU( ~t2 ) @ #vk.11 )
+          case Server_Respond
+          solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.7 )
+            case User_Send
+            solve( !KU( senc(<$U, 'g'^~ru>, h(<~rid, ~d1, ~t1>)) ) @ #vk.9 )
+              case User_Send
+              solve( !KU( h(<~rid, ~d1, $U, 'g'^~ru, ~t1>) ) @ #vk.10 )
+                case User_Send
+                solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                               h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                               ~t2>)
+                       ) @ #vk.11 )
+                  case Server_Respond
+                  SOLVED // trace found
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma key_secrecy_user:
+  all-traces
+  "∀ U S x t k #i.
+    ((((UserAccept( U, S, x, t, k ) @ #i) ∧
+       (¬(∃ #r. RevealServer( S, U ) @ #r))) ∧
+      (¬(∃ #a #b #c.
+          ((RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b)) ∧
+          (RevealBio( U ) @ #c)))) ∧
+     (¬(∃ #r. RevealSK( k ) @ #r))) ⇒
+    (¬(∃ #j. K( k ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ U S x t k #i.
+  (UserAccept( U, S, x, t, k ) @ #i)
+ ∧
+  (∀ #r. (RevealServer( S, U ) @ #r) ⇒ ⊥) ∧
+  (∀ #a #b #c.
+    (RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b) ∧ (RevealBio( U ) @ #c)
+   ⇒
+    ⊥) ∧
+  (∀ #r. (RevealSK( k ) @ #r) ⇒ ⊥) ∧
+  (∃ #j. (K( k ) @ #j))"
+*/
+simplify
+solve( UserWait( U, S, rid, d1, ~ru, t ) ▶₀ #i )
+  case User_Send
+  solve( !KU( senc(<d2, Rs>, h(<$U, ~d1, t2>)) ) @ #vk.1 )
+    case Server_Respond
+    solve( splitEqs(1) )
+      case split_case_1
+      solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                     h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                     ~t2>)
+             ) @ #vk.3 )
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.19 )
+          case Reveal_Device
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.8 )
+            case Reveal_Session_Key
+            by contradiction /* cyclic */
+          next
+            case c_h
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.30 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.32 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.32 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.33 )
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case split_case_2
+      solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                     h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                     ~t2>)
+             ) @ #vk.3 )
+        case Server_Respond
+        solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                       'g'^(~rs*~ru)>)
+               ) @ #vk.5 )
+          case Reveal_Session_Key_case_1
+          by contradiction /* from formulas */
+        next
+          case Reveal_Session_Key_case_2
+          by contradiction /* from formulas */
+        next
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.24 )
+            case Reveal_Device
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.25 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.28 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.28 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.29 )
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      next
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.19 )
+          case Reveal_Device
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.8 )
+            case Reveal_Session_Key_case_1
+            by contradiction /* from formulas */
+          next
+            case Reveal_Session_Key_case_2
+            by contradiction /* cyclic */
+          next
+            case c_h
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.30 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.32 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.32 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.33 )
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case split_case_3
+      solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                     h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                     ~t2>)
+             ) @ #vk.3 )
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.19 )
+          case Reveal_Device
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.8 )
+            case Reveal_Session_Key
+            by contradiction /* cyclic */
+          next
+            case c_h
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.30 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.32 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.32 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.33 )
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  next
+    case c_senc
+    solve( !KU( h(<d2, Rs, ~d1, h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>), t2>)
+           ) @ #vk.3 )
+      case Reveal_Session_Key
+      solve( !KU( ~d1.1 ) @ #vk.17 )
+        case Reveal_Device
+        solve( !KU( h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)
+               ) @ #vk.6 )
+          case Reveal_Session_Key
+          by contradiction /* from formulas */
+        next
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.29 )
+            case Reveal_Device
+            solve( !KU( 'g'^(~ru*~ru.1) ) @ #vk.30 )
+              case User_Send_case_1
+              by solve( !KU( ~ru ) @ #vk.33 )
+            next
+              case User_Send_case_2
+              by solve( !KU( ~ru.1 ) @ #vk.33 )
+            next
+              case c_exp
+              by solve( !KU( ~ru ) @ #vk.34 )
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        solve( !KU( h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)
+               ) @ #vk.6 )
+          case Reveal_Session_Key
+          by contradiction /* from formulas */
+        next
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.28 )
+            case Reveal_Device
+            solve( !KU( 'g'^(~ru*~ru.1) ) @ #vk.29 )
+              case User_Send_case_1
+              by solve( !KU( ~ru ) @ #vk.32 )
+            next
+              case User_Send_case_2
+              by solve( !KU( ~ru.1 ) @ #vk.32 )
+            next
+              case c_exp
+              by solve( !KU( ~ru ) @ #vk.33 )
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case Server_Respond
+      solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                     'g'^(~rs*~ru)>)
+             ) @ #vk.5 )
+        case Reveal_Session_Key_case_1
+        by contradiction /* from formulas */
+      next
+        case Reveal_Session_Key_case_2
+        by contradiction /* from formulas */
+      next
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.26 )
+          case Reveal_Device
+          solve( !KU( 'g'^(~rs*~ru) ) @ #vk.27 )
+            case Server_Respond
+            by solve( !KU( ~ru ) @ #vk.29 )
+          next
+            case User_Send
+            by solve( !KU( ~rs ) @ #vk.30 )
+          next
+            case c_exp
+            by solve( !KU( ~rs ) @ #vk.31 )
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case c_h
+      solve( !KU( ~d1 ) @ #vk.14 )
+        case Reveal_Device
+        solve( !KU( h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>) ) @ #vk.8 )
+          case Reveal_Session_Key_case_1
+          by contradiction /* from formulas */
+        next
+          case Reveal_Session_Key_case_2
+          by contradiction /* cyclic */
+        next
+          case c_h
+          solve( !KU( h(<$U, ~d1, t2>) ) @ #vk.12 )
+            case Reveal_Session_Key
+            solve( !KU( ~d1.1 ) @ #vk.39 )
+              case Reveal_Device
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.22 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.43 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.44 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            next
+              case Reveal_Server_Record
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.22 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.42 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.43 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          next
+            case c_h
+            solve( !KU( h(<~pw, ~bio>) ) @ #vk.21 )
+              case c_h
+              solve( !KU( ~pw ) @ #vk.29 )
+                case Reveal_Password
+                solve( !KU( ~bio ) @ #vk.30 )
+                  case Reveal_Biometric
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        by contradiction /* from formulas */
+      qed
+    qed
+  qed
+qed
+
+lemma perfect_forward_secrecy:
+  all-traces
+  "∀ U S x t k #i.
+    ((((UserAccept( U, S, x, t, k ) @ #i) ∧
+       (¬(∃ #r. (RevealServer( S, U ) @ #r) ∧ (#r < #i)))) ∧
+      (¬(∃ #a #b #c.
+          (((((RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b)) ∧
+             (RevealBio( U ) @ #c)) ∧
+            (#a < #i)) ∧
+           (#b < #i)) ∧
+          (#c < #i)))) ∧
+     (¬(∃ #r. RevealSK( k ) @ #r))) ⇒
+    (¬(∃ #j. K( k ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ U S x t k #i.
+  (UserAccept( U, S, x, t, k ) @ #i)
+ ∧
+  (∀ #r. (RevealServer( S, U ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #a #b #c.
+    (RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b) ∧ (RevealBio( U ) @ #c)
+   ⇒
+    ((¬(#a < #i)) ∨ (¬(#b < #i)) ∨ (¬(#c < #i)))) ∧
+  (∀ #r. (RevealSK( k ) @ #r) ⇒ ⊥) ∧
+  (∃ #j. (K( k ) @ #j))"
+*/
+simplify
+solve( UserWait( U, S, rid, d1, ~ru, t ) ▶₀ #i )
+  case User_Send
+  solve( !KU( senc(<d2, Rs>, h(<$U, ~d1, t2>)) ) @ #vk.1 )
+    case Server_Respond
+    solve( splitEqs(1) )
+      case split_case_1
+      solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                     h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                     ~t2>)
+             ) @ #vk.3 )
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.19 )
+          case Reveal_Device
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.8 )
+            case Reveal_Session_Key
+            by contradiction /* cyclic */
+          next
+            case c_h
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.30 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.32 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.32 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.33 )
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case split_case_2
+      solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                     h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                     ~t2>)
+             ) @ #vk.3 )
+        case Server_Respond
+        solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                       'g'^(~rs*~ru)>)
+               ) @ #vk.5 )
+          case Reveal_Session_Key_case_1
+          by contradiction /* from formulas */
+        next
+          case Reveal_Session_Key_case_2
+          by contradiction /* from formulas */
+        next
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.24 )
+            case Reveal_Device
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.25 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.28 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.28 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.29 )
+            qed
+          next
+            case Reveal_Server_Record
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.25 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.27 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.27 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.28 )
+            qed
+          qed
+        qed
+      next
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.19 )
+          case Reveal_Device
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.8 )
+            case Reveal_Session_Key_case_1
+            by contradiction /* from formulas */
+          next
+            case Reveal_Session_Key_case_2
+            by contradiction /* cyclic */
+          next
+            case c_h
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.30 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.32 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.32 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.33 )
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case split_case_3
+      solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                     h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                     ~t2>)
+             ) @ #vk.3 )
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.19 )
+          case Reveal_Device
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.8 )
+            case Reveal_Session_Key
+            by contradiction /* cyclic */
+          next
+            case c_h
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.30 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.32 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.32 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.33 )
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  next
+    case c_senc
+    solve( !KU( h(<d2, Rs, ~d1, h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>), t2>)
+           ) @ #vk.3 )
+      case Reveal_Session_Key
+      solve( !KU( ~d1.1 ) @ #vk.17 )
+        case Reveal_Device
+        solve( !KU( h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)
+               ) @ #vk.6 )
+          case Reveal_Session_Key
+          by contradiction /* from formulas */
+        next
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.29 )
+            case Reveal_Device
+            solve( !KU( 'g'^(~ru*~ru.1) ) @ #vk.30 )
+              case User_Send_case_1
+              by solve( !KU( ~ru ) @ #vk.33 )
+            next
+              case User_Send_case_2
+              by solve( !KU( ~ru.1 ) @ #vk.33 )
+            next
+              case c_exp
+              by solve( !KU( ~ru ) @ #vk.34 )
+            qed
+          next
+            case Reveal_Server_Record
+            solve( !KU( 'g'^(~ru*~ru.1) ) @ #vk.30 )
+              case User_Send_case_1
+              by solve( !KU( ~ru ) @ #vk.32 )
+            next
+              case User_Send_case_2
+              by solve( !KU( ~ru.1 ) @ #vk.32 )
+            next
+              case c_exp
+              by solve( !KU( ~ru ) @ #vk.33 )
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        solve( !KU( h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)
+               ) @ #vk.6 )
+          case Reveal_Session_Key
+          by contradiction /* from formulas */
+        next
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.28 )
+            case Reveal_Device
+            solve( !KU( 'g'^(~ru*~ru.1) ) @ #vk.29 )
+              case User_Send_case_1
+              by solve( !KU( ~ru ) @ #vk.32 )
+            next
+              case User_Send_case_2
+              by solve( !KU( ~ru.1 ) @ #vk.32 )
+            next
+              case c_exp
+              by solve( !KU( ~ru ) @ #vk.33 )
+            qed
+          next
+            case Reveal_Server_Record
+            solve( !KU( 'g'^(~ru*~ru.1) ) @ #vk.29 )
+              case User_Send_case_1
+              by solve( !KU( ~ru ) @ #vk.31 )
+            next
+              case User_Send_case_2
+              by solve( !KU( ~ru.1 ) @ #vk.31 )
+            next
+              case c_exp
+              by solve( !KU( ~ru ) @ #vk.32 )
+            qed
+          qed
+        qed
+      qed
+    next
+      case Server_Respond
+      solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                     'g'^(~rs*~ru)>)
+             ) @ #vk.5 )
+        case Reveal_Session_Key_case_1
+        by contradiction /* from formulas */
+      next
+        case Reveal_Session_Key_case_2
+        by contradiction /* from formulas */
+      next
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.26 )
+          case Reveal_Device
+          solve( !KU( 'g'^(~rs*~ru) ) @ #vk.27 )
+            case Server_Respond
+            by solve( !KU( ~ru ) @ #vk.29 )
+          next
+            case User_Send
+            by solve( !KU( ~rs ) @ #vk.30 )
+          next
+            case c_exp
+            by solve( !KU( ~rs ) @ #vk.31 )
+          qed
+        next
+          case Reveal_Server_Record
+          solve( !KU( 'g'^(~rs*~ru) ) @ #vk.27 )
+            case Server_Respond
+            by solve( !KU( ~ru ) @ #vk.28 )
+          next
+            case User_Send
+            by solve( !KU( ~rs ) @ #vk.29 )
+          next
+            case c_exp
+            by solve( !KU( ~rs ) @ #vk.30 )
+          qed
+        qed
+      qed
+    next
+      case c_h
+      solve( !KU( ~d1 ) @ #vk.14 )
+        case Reveal_Device
+        solve( !KU( h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>) ) @ #vk.8 )
+          case Reveal_Session_Key_case_1
+          by contradiction /* from formulas */
+        next
+          case Reveal_Session_Key_case_2
+          by contradiction /* cyclic */
+        next
+          case c_h
+          solve( !KU( h(<$U, ~d1, t2>) ) @ #vk.12 )
+            case Reveal_Session_Key
+            solve( !KU( ~d1.1 ) @ #vk.39 )
+              case Reveal_Device
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.22 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.43 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.44 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            next
+              case Reveal_Server_Record
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.22 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.42 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.43 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          next
+            case c_h
+            solve( !KU( h(<~pw, ~bio>) ) @ #vk.21 )
+              case c_h
+              solve( !KU( ~pw ) @ #vk.29 )
+                case Reveal_Password
+                solve( !KU( ~bio ) @ #vk.30 )
+                  case Reveal_Biometric
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        by contradiction /* from formulas */
+      qed
+    qed
+  qed
+qed
+
+lemma user_authenticates_server:
+  all-traces
+  "∀ U S x t k #i.
+    (UserAccept( U, S, x, t, k ) @ #i) ⇒
+    (((∃ #j. (ServerAccept( S, U, x, t, k ) @ #j) ∧ (#j < #i)) ∨
+      (∃ #r. (RevealServer( S, U ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #a #b #c.
+       (((((RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b)) ∧
+          (RevealBio( U ) @ #c)) ∧
+         (#a < #i)) ∧
+        (#b < #i)) ∧
+       (#c < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ U S x t k #i.
+  (UserAccept( U, S, x, t, k ) @ #i)
+ ∧
+  (∀ #j. (ServerAccept( S, U, x, t, k ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevealServer( S, U ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #a #b #c.
+    (RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b) ∧ (RevealBio( U ) @ #c)
+   ⇒
+    ((¬(#a < #i)) ∨ (¬(#b < #i)) ∨ (¬(#c < #i))))"
+*/
+simplify
+solve( UserWait( U, S, rid, d1, ~ru, t ) ▶₀ #i )
+  case User_Send
+  solve( !KU( senc(<d2, Rs>, h(<$U, ~d1, t2>)) ) @ #vk.1 )
+    case Server_Respond
+    solve( splitEqs(1) )
+      case split_case_1
+      solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                     h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                     ~t2>)
+             ) @ #vk.3 )
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.18 )
+          case Reveal_Device
+          solve( !KU( senc(<$U, Ru>, h(<~rid, ~d1, t1.1>)) ) @ #vk.11 )
+            case User_Send
+            by contradiction /* non-normal terms */
+          next
+            case c_senc
+            solve( !KU( h(<~rid, ~d1, $U, Ru, t1.1>) ) @ #vk.14 )
+              case User_Send
+              by contradiction /* non-normal terms */
+            next
+              case c_h
+              solve( !KU( h(<$U, $S, 'g'^~rs>) ) @ #vk.19 )
+                case Server_Respond
+                solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                               'g'^(~rs*~ru)>)
+                       ) @ #vk.23 )
+                  case Reveal_Session_Key
+                  by contradiction /* cyclic */
+                next
+                  case c_h
+                  solve( !KU( 'g'^(~rs*~ru) ) @ #vk.39 )
+                    case Server_Respond
+                    by solve( !KU( ~ru ) @ #vk.40 )
+                  next
+                    case User_Send
+                    by solve( !KU( ~rs ) @ #vk.41 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~rs ) @ #vk.42 )
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( 'g'^~rs ) @ #vk.22 )
+                  case Server_Respond
+                  solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                                 'g'^(~rs*~ru)>)
+                         ) @ #vk.25 )
+                    case Reveal_Session_Key
+                    by contradiction /* cyclic */
+                  next
+                    case c_h
+                    solve( !KU( 'g'^(~rs*~ru) ) @ #vk.41 )
+                      case Server_Respond
+                      by solve( !KU( ~ru ) @ #vk.42 )
+                    next
+                      case User_Send
+                      by solve( !KU( ~rs ) @ #vk.43 )
+                    next
+                      case c_exp
+                      by solve( !KU( ~rs ) @ #vk.44 )
+                    qed
+                  qed
+                next
+                  case c_exp
+                  by solve( !KU( ~rs ) @ #vk.34 )
+                qed
+              qed
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case split_case_2
+      solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                     h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                     ~t2>)
+             ) @ #vk.3 )
+        case Server_Respond
+        solve( !KU( senc(<$U, 'g'^~ru>, h(<~rid, ~d1, t1.1>)) ) @ #vk.8 )
+          case User_Send
+          by contradiction /* from formulas */
+        next
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, 'g'^~ru, t1.1>) ) @ #vk.10 )
+            case User_Send
+            by contradiction /* from formulas */
+          next
+            case c_h
+            solve( !KU( ~rid ) @ #vk.19 )
+              case Reveal_Device
+              solve( !KU( h(<~rid, ~d1, t1.1>) ) @ #vk.16 )
+                case Reveal_Device
+                solve( !KU( ~pw ) @ #vk.24 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.25 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                solve( !KU( 'g'^~ru ) @ #vk.19 )
+                  case User_Send
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.21 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.24 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.25 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                next
+                  case c_exp
+                  by solve( !KU( ~ru ) @ #vk.23 )
+                qed
+              next
+                case User_Send_case_2
+                solve( !KU( 'g'^~ru ) @ #vk.20 )
+                  case User_Send
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.22 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.28 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.29 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                next
+                  case c_exp
+                  by solve( !KU( ~ru ) @ #vk.27 )
+                qed
+              next
+                case c_h
+                solve( !KU( 'g'^~ru ) @ #vk.22 )
+                  case User_Send
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.24 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.27 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.28 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                next
+                  case c_exp
+                  by solve( !KU( ~ru ) @ #vk.26 )
+                qed
+              qed
+            next
+              case Reveal_Server_Record
+              by contradiction /* from formulas */
+            qed
+          qed
+        qed
+      next
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.18 )
+          case Reveal_Device
+          solve( !KU( senc(<$U, x^x.1>, h(<~rid, ~d1, t1.1>)) ) @ #vk.11 )
+            case User_Send
+            solve( !KU( h(<$U, $S, 'g'^~rs>) ) @ #vk.17 )
+              case Server_Respond
+              solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                             'g'^(~rs*~ru)>)
+                     ) @ #vk.19 )
+                case Reveal_Session_Key_case_1
+                by contradiction /* from formulas */
+              next
+                case Reveal_Session_Key_case_2
+                by contradiction /* cyclic */
+              next
+                case c_h
+                solve( !KU( 'g'^(~rs*~ru) ) @ #vk.31 )
+                  case Server_Respond
+                  by solve( !KU( ~ru ) @ #vk.32 )
+                next
+                  case User_Send
+                  by solve( !KU( ~rs ) @ #vk.33 )
+                next
+                  case c_exp
+                  by solve( !KU( ~rs ) @ #vk.34 )
+                qed
+              qed
+            next
+              case c_h
+              solve( !KU( 'g'^~rs ) @ #vk.18 )
+                case Server_Respond
+                solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                               'g'^(~rs*~ru)>)
+                       ) @ #vk.21 )
+                  case Reveal_Session_Key_case_1
+                  by contradiction /* from formulas */
+                next
+                  case Reveal_Session_Key_case_2
+                  by contradiction /* cyclic */
+                next
+                  case c_h
+                  solve( !KU( 'g'^(~rs*~ru) ) @ #vk.33 )
+                    case Server_Respond
+                    by solve( !KU( ~ru ) @ #vk.34 )
+                  next
+                    case User_Send
+                    by solve( !KU( ~rs ) @ #vk.35 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~rs ) @ #vk.36 )
+                  qed
+                qed
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.26 )
+              qed
+            qed
+          next
+            case c_senc
+            solve( !KU( h(<~rid, ~d1, $U, x^x.1, t1.1>) ) @ #vk.14 )
+              case User_Send
+              solve( !KU( h(<$U, $S, 'g'^~rs>) ) @ #vk.17 )
+                case Server_Respond
+                solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                               'g'^(~rs*~ru)>)
+                       ) @ #vk.19 )
+                  case Reveal_Session_Key_case_1
+                  by contradiction /* from formulas */
+                next
+                  case Reveal_Session_Key_case_2
+                  by contradiction /* cyclic */
+                next
+                  case c_h
+                  solve( !KU( 'g'^(~rs*~ru) ) @ #vk.34 )
+                    case Server_Respond
+                    by solve( !KU( ~ru ) @ #vk.35 )
+                  next
+                    case User_Send
+                    by solve( !KU( ~rs ) @ #vk.36 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~rs ) @ #vk.37 )
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( 'g'^~rs ) @ #vk.18 )
+                  case Server_Respond
+                  solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                                 'g'^(~rs*~ru)>)
+                         ) @ #vk.21 )
+                    case Reveal_Session_Key_case_1
+                    by contradiction /* from formulas */
+                  next
+                    case Reveal_Session_Key_case_2
+                    by contradiction /* cyclic */
+                  next
+                    case c_h
+                    solve( !KU( 'g'^(~rs*~ru) ) @ #vk.36 )
+                      case Server_Respond
+                      by solve( !KU( ~ru ) @ #vk.37 )
+                    next
+                      case User_Send
+                      by solve( !KU( ~rs ) @ #vk.38 )
+                    next
+                      case c_exp
+                      by solve( !KU( ~rs ) @ #vk.39 )
+                    qed
+                  qed
+                next
+                  case c_exp
+                  by solve( !KU( ~rs ) @ #vk.29 )
+                qed
+              qed
+            next
+              case c_h
+              solve( !KU( h(<$U, $S, 'g'^~rs>) ) @ #vk.19 )
+                case Server_Respond
+                solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                               'g'^(~rs*~ru)>)
+                       ) @ #vk.23 )
+                  case Reveal_Session_Key_case_1
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.24 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.32 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.33 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                next
+                  case Reveal_Session_Key_case_2
+                  by contradiction /* cyclic */
+                next
+                  case c_h
+                  solve( !KU( 'g'^(~rs*~ru) ) @ #vk.39 )
+                    case Server_Respond
+                    by solve( !KU( ~ru ) @ #vk.40 )
+                  next
+                    case User_Send
+                    by solve( !KU( ~rs ) @ #vk.41 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~rs ) @ #vk.42 )
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( 'g'^~rs ) @ #vk.22 )
+                  case Server_Respond
+                  solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                                 'g'^(~rs*~ru)>)
+                         ) @ #vk.25 )
+                    case Reveal_Session_Key_case_1
+                    solve( !KU( h(<~pw, ~bio>) ) @ #vk.26 )
+                      case c_h
+                      solve( !KU( ~pw ) @ #vk.35 )
+                        case Reveal_Password
+                        solve( !KU( ~bio ) @ #vk.36 )
+                          case Reveal_Biometric
+                          by contradiction /* from formulas */
+                        qed
+                      qed
+                    qed
+                  next
+                    case Reveal_Session_Key_case_2
+                    by contradiction /* cyclic */
+                  next
+                    case c_h
+                    solve( !KU( 'g'^(~rs*~ru) ) @ #vk.41 )
+                      case Server_Respond
+                      by solve( !KU( ~ru ) @ #vk.42 )
+                    next
+                      case User_Send
+                      by solve( !KU( ~rs ) @ #vk.43 )
+                    next
+                      case c_exp
+                      by solve( !KU( ~rs ) @ #vk.44 )
+                    qed
+                  qed
+                next
+                  case c_exp
+                  by solve( !KU( ~rs ) @ #vk.34 )
+                qed
+              qed
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case split_case_3
+      solve( !KU( h(<h(<$U, $S, 'g'^~rs>), 'g'^~rs, ~d1, 
+                     h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 'g'^(~rs*~ru)>), 
+                     ~t2>)
+             ) @ #vk.3 )
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.18 )
+          case Reveal_Device
+          solve( !KU( senc(<$U, DH_neutral>, h(<~rid, ~d1, t1.1>)) ) @ #vk.11 )
+            case c_senc
+            solve( !KU( h(<~rid, ~d1, $U, DH_neutral, t1.1>) ) @ #vk.14 )
+              case c_h
+              solve( !KU( h(<$U, $S, 'g'^~rs>) ) @ #vk.19 )
+                case Server_Respond
+                solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                               'g'^(~rs*~ru)>)
+                       ) @ #vk.23 )
+                  case Reveal_Session_Key
+                  by contradiction /* cyclic */
+                next
+                  case c_h
+                  solve( !KU( 'g'^(~rs*~ru) ) @ #vk.39 )
+                    case Server_Respond
+                    by solve( !KU( ~ru ) @ #vk.40 )
+                  next
+                    case User_Send
+                    by solve( !KU( ~rs ) @ #vk.41 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~rs ) @ #vk.42 )
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( 'g'^~rs ) @ #vk.22 )
+                  case Server_Respond
+                  solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                                 'g'^(~rs*~ru)>)
+                         ) @ #vk.25 )
+                    case Reveal_Session_Key
+                    by contradiction /* cyclic */
+                  next
+                    case c_h
+                    solve( !KU( 'g'^(~rs*~ru) ) @ #vk.41 )
+                      case Server_Respond
+                      by solve( !KU( ~ru ) @ #vk.42 )
+                    next
+                      case User_Send
+                      by solve( !KU( ~rs ) @ #vk.43 )
+                    next
+                      case c_exp
+                      by solve( !KU( ~rs ) @ #vk.44 )
+                    qed
+                  qed
+                next
+                  case c_exp
+                  by solve( !KU( ~rs ) @ #vk.34 )
+                qed
+              qed
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  next
+    case c_senc
+    solve( !KU( h(<d2, Rs, ~d1, h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>), t2>)
+           ) @ #vk.3 )
+      case Reveal_Session_Key
+      solve( !KU( ~d1.1 ) @ #vk.16 )
+        case Reveal_Device
+        solve( !KU( h(<$U, ~d1, $S.1, ~d1.1, 
+                       h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)^~ru.1>)
+               ) @ #vk.7 )
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.22 )
+            case Reveal_Device
+            solve( !KU( senc(<~d1, 
+                              h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)>,
+                             h(<$U.1, ~d1.1, t2>))
+                   ) @ #vk.15 )
+              case c_senc
+              solve( !KU( h(<~d1, 
+                             h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>), ~d1.1, 
+                             h(<$U.1, 'g'^~ru.1, ~d1, 
+                                h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>), $S.1, 
+                                ~d1.1, h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)^~ru.1
+                               >), 
+                             t2>)
+                     ) @ #vk.18 )
+                case c_h
+                by contradiction /* cyclic */
+              qed
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        solve( !KU( h(<$U, ~d1, $S.1, ~d1.1, 
+                       h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)^~ru.1>)
+               ) @ #vk.7 )
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.21 )
+            case Reveal_Device
+            solve( !KU( senc(<~d1, 
+                              h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)>,
+                             h(<$U.1, ~d1.1, t2>))
+                   ) @ #vk.15 )
+              case c_senc
+              solve( !KU( h(<~d1, 
+                             h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>), ~d1.1, 
+                             h(<$U.1, 'g'^~ru.1, ~d1, 
+                                h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>), $S.1, 
+                                ~d1.1, h(<$U, 'g'^~ru, $U.1, 'g'^~ru.1, $S, ~d1, 'g'^(~ru*~ru.1)>)^~ru.1
+                               >), 
+                             t2>)
+                     ) @ #vk.18 )
+                case c_h
+                by contradiction /* cyclic */
+              qed
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case Server_Respond
+      solve( !KU( h(<$U, ~d1, ~t2>) ) @ #vk.6 )
+        case c_h
+        solve( !KU( ~d1 ) @ #vk.19 )
+          case Reveal_Device
+          solve( !KU( senc(<$U, 'g'^~ru>, h(<~rid, ~d1, t1.1>)) ) @ #vk.15 )
+            case User_Send
+            by contradiction /* from formulas */
+          next
+            case c_senc
+            solve( !KU( h(<~rid, ~d1, $U, 'g'^~ru, t1.1>) ) @ #vk.17 )
+              case User_Send
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<$U, $S, 'g'^~rs>) ) @ #vk.14 )
+                case Server_Respond
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.25 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.30 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.31 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( 'g'^~rs ) @ #vk.18 )
+                  case Server_Respond
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.27 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.33 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.34 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                next
+                  case c_exp
+                  by solve( !KU( ~rs ) @ #vk.33 )
+                qed
+              qed
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case c_h
+      solve( !KU( ~d1 ) @ #vk.13 )
+        case Reveal_Device
+        solve( !KU( h(<$U, ~d1, t2>) ) @ #vk.9 )
+          case Reveal_Session_Key
+          solve( !KU( ~d1.1 ) @ #vk.29 )
+            case Reveal_Device
+            solve( !KU( h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>) ) @ #vk.15 )
+              case Reveal_Session_Key_case_1
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.17 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.40 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.41 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            next
+              case Reveal_Session_Key_case_2
+              by contradiction /* cyclic */
+            next
+              case c_h
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.20 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.43 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.44 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          next
+            case Reveal_Server_Record
+            solve( !KU( h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>) ) @ #vk.15 )
+              case Reveal_Session_Key_case_1
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.17 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.39 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.40 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            next
+              case Reveal_Session_Key_case_2
+              by contradiction /* cyclic */
+            next
+              case c_h
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.20 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.42 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.43 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case c_h
+          solve( !KU( h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>) ) @ #vk.15 )
+            case Reveal_Session_Key_case_1
+            solve( !KU( h(<~pw, ~bio>) ) @ #vk.17 )
+              case c_h
+              solve( !KU( ~pw ) @ #vk.27 )
+                case Reveal_Password
+                solve( !KU( ~bio ) @ #vk.28 )
+                  case Reveal_Biometric
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          next
+            case Reveal_Session_Key_case_2
+            by contradiction /* cyclic */
+          next
+            case c_h
+            solve( !KU( h(<~pw, ~bio>) ) @ #vk.20 )
+              case c_h
+              solve( !KU( ~pw ) @ #vk.29 )
+                case Reveal_Password
+                solve( !KU( ~bio ) @ #vk.30 )
+                  case Reveal_Biometric
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        by contradiction /* from formulas */
+      qed
+    qed
+  qed
+qed
+
+lemma server_authenticates_user_injective:
+  all-traces
+  "∀ U S x t k #i.
+    (ServerAccept( S, U, x, t, k ) @ #i) ⇒
+    ((((∃ #j. (UserSend( U, S, x, t ) @ #j) ∧ (#j < #i)) ∧
+       (¬(∃ k2 #i2. (ServerAccept( S, U, x, t, k2 ) @ #i2) ∧ (¬(#i2 = #i))))) ∨
+      (∃ #r. (RevealServer( S, U ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #a #b #c.
+       (((((RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b)) ∧
+          (RevealBio( U ) @ #c)) ∧
+         (#a < #i)) ∧
+        (#b < #i)) ∧
+       (#c < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ U S x t k #i.
+  (ServerAccept( S, U, x, t, k ) @ #i)
+ ∧
+  (((∀ #j. (UserSend( U, S, x, t ) @ #j) ⇒ ¬(#j < #i)) ∨
+    (∃ k2 #i2. (ServerAccept( S, U, x, t, k2 ) @ #i2) ∧ ¬(#i2 = #i)))) ∧
+  (∀ #r. (RevealServer( S, U ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #a #b #c.
+    (RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b) ∧ (RevealBio( U ) @ #c)
+   ⇒
+    ((¬(#a < #i)) ∨ (¬(#b < #i)) ∨ (¬(#c < #i))))"
+*/
+simplify
+solve( (∀ #j. (UserSend( U, S, x, t ) @ #j) ⇒ ¬(#j < #i))  ∥
+       (∃ k2 #i2. (ServerAccept( S, U, x, t, k2 ) @ #i2) ∧ ¬(#i2 = #i)) )
+  case case_1
+  solve( !ServerRec( S, U, rid, d1 ) ▶₀ #i )
+    case Register
+    solve( splitEqs(0) )
+      case split_case_1
+      solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.1 )
+        case User_Send
+        solve( !KU( senc(<$U, x>, h(<~rid, ~d1, t>)) ) @ #vk.3 )
+          case User_Send
+          by contradiction /* non-normal terms */
+        next
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, x, t>) ) @ #vk.5 )
+            case User_Send
+            by contradiction /* non-normal terms */
+          next
+            case c_h
+            solve( !KU( ~rid ) @ #vk.14 )
+              case Reveal_Device
+              solve( !KU( h(<~rid, ~d1, t>) ) @ #vk.11 )
+                case Reveal_Device
+                solve( !KU( ~pw ) @ #vk.19 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.20 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.16 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.18 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.19 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_2
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.17 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.22 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.23 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.19 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.21 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.22 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case Reveal_Server_Record
+              by contradiction /* from formulas */
+            qed
+          qed
+        qed
+      next
+        case c_h
+        solve( !KU( ~rid ) @ #vk.8 )
+          case Reveal_Device
+          solve( !KU( senc(<$U, x>, h(<~rid, ~d1, t>)) ) @ #vk.4 )
+            case User_Send
+            by contradiction /* non-normal terms */
+          next
+            case c_senc
+            solve( !KU( h(<~rid, ~d1, $U, x, t>) ) @ #vk.7 )
+              case User_Send
+              by contradiction /* non-normal terms */
+            next
+              case c_h
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.15 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.22 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.23 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case split_case_2
+      solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.1 )
+        case User_Send
+        solve( !KU( senc(<$U, x^x.1>, h(<~rid, ~d1, t>)) ) @ #vk.3 )
+          case User_Send
+          by contradiction /* from formulas */
+        next
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, x^x.1, t>) ) @ #vk.5 )
+            case User_Send
+            by contradiction /* from formulas */
+          next
+            case c_h
+            solve( !KU( ~rid ) @ #vk.14 )
+              case Reveal_Device
+              solve( !KU( h(<~rid, ~d1, t>) ) @ #vk.11 )
+                case Reveal_Device
+                solve( !KU( ~pw ) @ #vk.19 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.20 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.16 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.18 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.19 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_2
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.17 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.22 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.23 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.19 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.21 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.22 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case Reveal_Server_Record
+              by contradiction /* from formulas */
+            qed
+          qed
+        qed
+      next
+        case c_h
+        solve( !KU( ~rid ) @ #vk.8 )
+          case Reveal_Device
+          solve( !KU( senc(<$U, x^x.1>, h(<~rid, ~d1, t>)) ) @ #vk.4 )
+            case User_Send
+            by contradiction /* from formulas */
+          next
+            case c_senc
+            solve( !KU( h(<~rid, ~d1, $U, x^x.1, t>) ) @ #vk.7 )
+              case User_Send
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.15 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.22 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.23 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case split_case_3
+      solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.1 )
+        case User_Send
+        solve( !KU( senc(<$U, DH_neutral>, h(<~rid, ~d1, t>)) ) @ #vk.3 )
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, DH_neutral, t>) ) @ #vk.5 )
+            case c_h
+            solve( !KU( ~rid ) @ #vk.14 )
+              case Reveal_Device
+              solve( !KU( h(<~rid, ~d1, t>) ) @ #vk.11 )
+                case Reveal_Device
+                solve( !KU( ~pw ) @ #vk.19 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.20 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.16 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.18 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.19 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_2
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.17 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.22 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.23 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.19 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.21 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.22 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case Reveal_Server_Record
+              by contradiction /* from formulas */
+            qed
+          qed
+        qed
+      next
+        case c_h
+        solve( !KU( ~rid ) @ #vk.8 )
+          case Reveal_Device
+          solve( !KU( senc(<$U, DH_neutral>, h(<~rid, ~d1, t>)) ) @ #vk.4 )
+            case c_senc
+            solve( !KU( h(<~rid, ~d1, $U, DH_neutral, t>) ) @ #vk.7 )
+              case c_h
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.15 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.22 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.23 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case Reveal_Server_Record
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  qed
+next
+  case case_2
+  solve( (#i2 < #i)  ∥ (#i < #i2) )
+    case case_1
+    solve( !ServerRec( S, U, rid, d1 ) ▶₀ #i )
+      case Register
+      solve( !ServerRec( $S, $U, rid.1, d1.1 ) ▶₀ #i2 )
+        case Register
+        by contradiction /* cyclic */
+      qed
+    qed
+  next
+    case case_2
+    solve( !ServerRec( S, U, rid, d1 ) ▶₀ #i )
+      case Register
+      solve( !ServerRec( $S, $U, rid.1, d1.1 ) ▶₀ #i2 )
+        case Register
+        by contradiction /* cyclic */
+      qed
+    qed
+  qed
+qed
+
+lemma key_secrecy_server:
+  all-traces
+  "∀ U S x t k #i.
+    ((((ServerAccept( S, U, x, t, k ) @ #i) ∧
+       (¬(∃ #r. RevealServer( S, U ) @ #r))) ∧
+      (¬(∃ #a #b #c.
+          ((RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b)) ∧
+          (RevealBio( U ) @ #c)))) ∧
+     (¬(∃ #r. RevealSK( k ) @ #r))) ⇒
+    (¬(∃ #j. K( k ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ U S x t k #i.
+  (ServerAccept( S, U, x, t, k ) @ #i)
+ ∧
+  (∀ #r. (RevealServer( S, U ) @ #r) ⇒ ⊥) ∧
+  (∀ #a #b #c.
+    (RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b) ∧ (RevealBio( U ) @ #c)
+   ⇒
+    ⊥) ∧
+  (∀ #r. (RevealSK( k ) @ #r) ⇒ ⊥) ∧
+  (∃ #j. (K( k ) @ #j))"
+*/
+simplify
+solve( !ServerRec( S, U, rid, d1 ) ▶₀ #i )
+  case Register
+  solve( splitEqs(0) )
+    case split_case_1
+    solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.1 )
+      case User_Send
+      solve( !KU( senc(<$U, x>, h(<~rid, ~d1, t>)) ) @ #vk.3 )
+        case User_Send
+        by contradiction /* non-normal terms */
+      next
+        case c_senc
+        solve( !KU( h(<~rid, ~d1, $U, x, t>) ) @ #vk.5 )
+          case User_Send
+          by contradiction /* non-normal terms */
+        next
+          case c_h
+          solve( !KU( ~rid ) @ #vk.15 )
+            case Reveal_Device
+            solve( !KU( h(<$U, x, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, x^~rs>)
+                   ) @ #vk.10 )
+              case Reveal_Session_Key
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<~rid, ~d1, t>) ) @ #vk.14 )
+                case Reveal_Device
+                solve( !KU( ~pw ) @ #vk.30 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.31 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.21 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.29 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.30 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_2
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.22 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.33 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.34 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.24 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.32 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.33 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case c_h
+      solve( !KU( ~rid ) @ #vk.9 )
+        case Reveal_Device
+        solve( !KU( senc(<$U, x>, h(<~rid, ~d1, t>)) ) @ #vk.4 )
+          case User_Send
+          by contradiction /* non-normal terms */
+        next
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, x, t>) ) @ #vk.7 )
+            case User_Send
+            by contradiction /* non-normal terms */
+          next
+            case c_h
+            solve( !KU( h(<$U, x, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, x^~rs>)
+                   ) @ #vk.11 )
+              case Reveal_Session_Key
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.18 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.33 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.34 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        by contradiction /* from formulas */
+      qed
+    qed
+  next
+    case split_case_2
+    solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.1 )
+      case User_Send
+      solve( !KU( senc(<$U, x^x.1>, h(<~rid, ~d1, t>)) ) @ #vk.3 )
+        case User_Send
+        solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                       'g'^(~rs*~ru)>)
+               ) @ #vk.7 )
+          case Reveal_Session_Key_case_1
+          by contradiction /* from formulas */
+        next
+          case Reveal_Session_Key_case_2
+          by contradiction /* from formulas */
+        next
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.19 )
+            case Reveal_Device
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.20 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.23 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.23 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.24 )
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      next
+        case c_senc
+        solve( !KU( h(<~rid, ~d1, $U, x^x.1, t>) ) @ #vk.5 )
+          case User_Send
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.7 )
+            case Reveal_Session_Key_case_1
+            by contradiction /* from formulas */
+          next
+            case Reveal_Session_Key_case_2
+            by contradiction /* from formulas */
+          next
+            case c_h
+            solve( !KU( ~d1 ) @ #vk.21 )
+              case Reveal_Device
+              solve( !KU( 'g'^(~rs*~ru) ) @ #vk.22 )
+                case Server_Respond
+                by solve( !KU( ~ru ) @ #vk.25 )
+              next
+                case User_Send
+                by solve( !KU( ~rs ) @ #vk.24 )
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.26 )
+              qed
+            next
+              case Reveal_Server_Record
+              by contradiction /* from formulas */
+            qed
+          qed
+        next
+          case c_h
+          solve( !KU( ~rid ) @ #vk.15 )
+            case Reveal_Device
+            solve( !KU( h(<$U, x^x.1, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           x^(~rs*x.1)>)
+                   ) @ #vk.10 )
+              case Reveal_Session_Key_case_1
+              by contradiction /* from formulas */
+            next
+              case Reveal_Session_Key_case_2
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( x^(~rs*x.1) ) @ #vk.28 )
+                case Server_Respond_case_1
+                by solve( !KU( ~rs ) @ #vk.37 )
+              next
+                case Server_Respond_case_2
+                by solve( !KU( ~rs.1 ) @ #vk.38 )
+              next
+                case Server_Respond_case_3
+                solve( !KU( h(<~rid, ~d1, t>) ) @ #vk.15 )
+                  case Reveal_Device
+                  solve( !KU( ~pw ) @ #vk.32 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.33 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                next
+                  case User_Send_case_1
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.24 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.31 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.32 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                next
+                  case User_Send_case_2
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.25 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.35 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.36 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                next
+                  case c_h
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.27 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.34 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.35 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                by solve( !KU( ~rs ) @ #vk.30 )
+              next
+                case User_Send_case_2
+                by solve( !KU( ~rs ) @ #vk.31 )
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.31 )
+              qed
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case c_h
+      solve( !KU( ~rid ) @ #vk.9 )
+        case Reveal_Device
+        solve( !KU( senc(<$U, x^x.1>, h(<~rid, ~d1, t>)) ) @ #vk.4 )
+          case User_Send
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.9 )
+            case Reveal_Session_Key_case_1
+            by contradiction /* from formulas */
+          next
+            case Reveal_Session_Key_case_2
+            by contradiction /* from formulas */
+          next
+            case c_h
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.25 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.27 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.27 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.28 )
+            qed
+          qed
+        next
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, x^x.1, t>) ) @ #vk.7 )
+            case User_Send
+            solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           'g'^(~rs*~ru)>)
+                   ) @ #vk.9 )
+              case Reveal_Session_Key_case_1
+              by contradiction /* from formulas */
+            next
+              case Reveal_Session_Key_case_2
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( 'g'^(~rs*~ru) ) @ #vk.27 )
+                case Server_Respond
+                by solve( !KU( ~ru ) @ #vk.29 )
+              next
+                case User_Send
+                by solve( !KU( ~rs ) @ #vk.28 )
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.30 )
+              qed
+            qed
+          next
+            case c_h
+            solve( !KU( h(<$U, x^x.1, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           x^(~rs*x.1)>)
+                   ) @ #vk.11 )
+              case Reveal_Session_Key_case_1
+              by contradiction /* from formulas */
+            next
+              case Reveal_Session_Key_case_2
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( x^(~rs*x.1) ) @ #vk.31 )
+                case Server_Respond_case_1
+                by solve( !KU( ~rs ) @ #vk.40 )
+              next
+                case Server_Respond_case_2
+                by solve( !KU( ~rs.1 ) @ #vk.41 )
+              next
+                case Server_Respond_case_3
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.20 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.35 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.36 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                by solve( !KU( ~rs ) @ #vk.33 )
+              next
+                case User_Send_case_2
+                by solve( !KU( ~rs ) @ #vk.34 )
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.34 )
+              qed
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        by contradiction /* from formulas */
+      qed
+    qed
+  next
+    case split_case_3
+    solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.1 )
+      case User_Send
+      solve( !KU( senc(<$U, DH_neutral>, h(<~rid, ~d1, t>)) ) @ #vk.3 )
+        case c_senc
+        solve( !KU( h(<~rid, ~d1, $U, DH_neutral, t>) ) @ #vk.5 )
+          case c_h
+          solve( !KU( ~rid ) @ #vk.15 )
+            case Reveal_Device
+            solve( !KU( h(<$U, DH_neutral, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           DH_neutral>)
+                   ) @ #vk.10 )
+              case Reveal_Session_Key
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<~rid, ~d1, t>) ) @ #vk.14 )
+                case Reveal_Device
+                solve( !KU( ~pw ) @ #vk.29 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.30 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.21 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.28 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.29 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_2
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.22 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.32 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.33 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.24 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.31 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.32 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case c_h
+      solve( !KU( ~rid ) @ #vk.9 )
+        case Reveal_Device
+        solve( !KU( senc(<$U, DH_neutral>, h(<~rid, ~d1, t>)) ) @ #vk.4 )
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, DH_neutral, t>) ) @ #vk.7 )
+            case c_h
+            solve( !KU( h(<$U, DH_neutral, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           DH_neutral>)
+                   ) @ #vk.11 )
+              case Reveal_Session_Key
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.18 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.32 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.33 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        by contradiction /* from formulas */
+      qed
+    qed
+  qed
+qed
+
+lemma perfect_forward_secrecy_server:
+  all-traces
+  "∀ U S x t k #i.
+    ((((ServerAccept( S, U, x, t, k ) @ #i) ∧
+       (¬(∃ #r. (RevealServer( S, U ) @ #r) ∧ (#r < #i)))) ∧
+      (¬(∃ #a #b #c.
+          (((((RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b)) ∧
+             (RevealBio( U ) @ #c)) ∧
+            (#a < #i)) ∧
+           (#b < #i)) ∧
+          (#c < #i)))) ∧
+     (¬(∃ #r. RevealSK( k ) @ #r))) ⇒
+    (¬(∃ #j. K( k ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ U S x t k #i.
+  (ServerAccept( S, U, x, t, k ) @ #i)
+ ∧
+  (∀ #r. (RevealServer( S, U ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #a #b #c.
+    (RevealDevice( U ) @ #a) ∧ (RevealPw( U ) @ #b) ∧ (RevealBio( U ) @ #c)
+   ⇒
+    ((¬(#a < #i)) ∨ (¬(#b < #i)) ∨ (¬(#c < #i)))) ∧
+  (∀ #r. (RevealSK( k ) @ #r) ⇒ ⊥) ∧
+  (∃ #j. (K( k ) @ #j))"
+*/
+simplify
+solve( !ServerRec( S, U, rid, d1 ) ▶₀ #i )
+  case Register
+  solve( splitEqs(0) )
+    case split_case_1
+    solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.1 )
+      case User_Send
+      solve( !KU( senc(<$U, x>, h(<~rid, ~d1, t>)) ) @ #vk.3 )
+        case User_Send
+        by contradiction /* non-normal terms */
+      next
+        case c_senc
+        solve( !KU( h(<~rid, ~d1, $U, x, t>) ) @ #vk.5 )
+          case User_Send
+          by contradiction /* non-normal terms */
+        next
+          case c_h
+          solve( !KU( ~rid ) @ #vk.15 )
+            case Reveal_Device
+            solve( !KU( h(<$U, x, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, x^~rs>)
+                   ) @ #vk.10 )
+              case Reveal_Session_Key
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<~rid, ~d1, t>) ) @ #vk.14 )
+                case Reveal_Device
+                solve( !KU( ~pw ) @ #vk.30 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.31 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.21 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.29 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.30 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_2
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.22 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.33 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.34 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.24 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.32 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.33 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case c_h
+      solve( !KU( ~rid ) @ #vk.9 )
+        case Reveal_Device
+        solve( !KU( senc(<$U, x>, h(<~rid, ~d1, t>)) ) @ #vk.4 )
+          case User_Send
+          by contradiction /* non-normal terms */
+        next
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, x, t>) ) @ #vk.7 )
+            case User_Send
+            by contradiction /* non-normal terms */
+          next
+            case c_h
+            solve( !KU( h(<$U, x, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, x^~rs>)
+                   ) @ #vk.11 )
+              case Reveal_Session_Key
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.18 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.33 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.34 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        by contradiction /* from formulas */
+      qed
+    qed
+  next
+    case split_case_2
+    solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.1 )
+      case User_Send
+      solve( !KU( senc(<$U, x^x.1>, h(<~rid, ~d1, t>)) ) @ #vk.3 )
+        case User_Send
+        solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                       'g'^(~rs*~ru)>)
+               ) @ #vk.7 )
+          case Reveal_Session_Key_case_1
+          by contradiction /* from formulas */
+        next
+          case Reveal_Session_Key_case_2
+          by contradiction /* from formulas */
+        next
+          case c_h
+          solve( !KU( ~d1 ) @ #vk.19 )
+            case Reveal_Device
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.20 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.23 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.23 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.24 )
+            qed
+          next
+            case Reveal_Server_Record
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.20 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.22 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.22 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.23 )
+            qed
+          qed
+        qed
+      next
+        case c_senc
+        solve( !KU( h(<~rid, ~d1, $U, x^x.1, t>) ) @ #vk.5 )
+          case User_Send
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.7 )
+            case Reveal_Session_Key_case_1
+            by contradiction /* from formulas */
+          next
+            case Reveal_Session_Key_case_2
+            by contradiction /* from formulas */
+          next
+            case c_h
+            solve( !KU( ~d1 ) @ #vk.21 )
+              case Reveal_Device
+              solve( !KU( 'g'^(~rs*~ru) ) @ #vk.22 )
+                case Server_Respond
+                by solve( !KU( ~ru ) @ #vk.25 )
+              next
+                case User_Send
+                by solve( !KU( ~rs ) @ #vk.24 )
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.26 )
+              qed
+            next
+              case Reveal_Server_Record
+              solve( !KU( 'g'^(~rs*~ru) ) @ #vk.22 )
+                case Server_Respond
+                by solve( !KU( ~ru ) @ #vk.24 )
+              next
+                case User_Send
+                by solve( !KU( ~rs ) @ #vk.23 )
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.25 )
+              qed
+            qed
+          qed
+        next
+          case c_h
+          solve( !KU( ~rid ) @ #vk.15 )
+            case Reveal_Device
+            solve( !KU( h(<$U, x^x.1, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           x^(~rs*x.1)>)
+                   ) @ #vk.10 )
+              case Reveal_Session_Key_case_1
+              by contradiction /* from formulas */
+            next
+              case Reveal_Session_Key_case_2
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( x^(~rs*x.1) ) @ #vk.28 )
+                case Server_Respond_case_1
+                by solve( !KU( ~rs ) @ #vk.37 )
+              next
+                case Server_Respond_case_2
+                by solve( !KU( ~rs.1 ) @ #vk.38 )
+              next
+                case Server_Respond_case_3
+                solve( !KU( h(<~rid, ~d1, t>) ) @ #vk.15 )
+                  case Reveal_Device
+                  solve( !KU( ~pw ) @ #vk.32 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.33 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                next
+                  case User_Send_case_1
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.24 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.31 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.32 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                next
+                  case User_Send_case_2
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.25 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.35 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.36 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                next
+                  case c_h
+                  solve( !KU( h(<~pw, ~bio>) ) @ #vk.27 )
+                    case c_h
+                    solve( !KU( ~pw ) @ #vk.34 )
+                      case Reveal_Password
+                      solve( !KU( ~bio ) @ #vk.35 )
+                        case Reveal_Biometric
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                by solve( !KU( ~rs ) @ #vk.30 )
+              next
+                case User_Send_case_2
+                by solve( !KU( ~rs ) @ #vk.31 )
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.31 )
+              qed
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case c_h
+      solve( !KU( ~rid ) @ #vk.9 )
+        case Reveal_Device
+        solve( !KU( senc(<$U, x^x.1>, h(<~rid, ~d1, t>)) ) @ #vk.4 )
+          case User_Send
+          solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                         'g'^(~rs*~ru)>)
+                 ) @ #vk.9 )
+            case Reveal_Session_Key_case_1
+            by contradiction /* from formulas */
+          next
+            case Reveal_Session_Key_case_2
+            by contradiction /* from formulas */
+          next
+            case c_h
+            solve( !KU( 'g'^(~rs*~ru) ) @ #vk.25 )
+              case Server_Respond
+              by solve( !KU( ~ru ) @ #vk.27 )
+            next
+              case User_Send
+              by solve( !KU( ~rs ) @ #vk.27 )
+            next
+              case c_exp
+              by solve( !KU( ~rs ) @ #vk.28 )
+            qed
+          qed
+        next
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, x^x.1, t>) ) @ #vk.7 )
+            case User_Send
+            solve( !KU( h(<$U, 'g'^~ru, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           'g'^(~rs*~ru)>)
+                   ) @ #vk.9 )
+              case Reveal_Session_Key_case_1
+              by contradiction /* from formulas */
+            next
+              case Reveal_Session_Key_case_2
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( 'g'^(~rs*~ru) ) @ #vk.27 )
+                case Server_Respond
+                by solve( !KU( ~ru ) @ #vk.29 )
+              next
+                case User_Send
+                by solve( !KU( ~rs ) @ #vk.28 )
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.30 )
+              qed
+            qed
+          next
+            case c_h
+            solve( !KU( h(<$U, x^x.1, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           x^(~rs*x.1)>)
+                   ) @ #vk.11 )
+              case Reveal_Session_Key_case_1
+              by contradiction /* from formulas */
+            next
+              case Reveal_Session_Key_case_2
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( x^(~rs*x.1) ) @ #vk.31 )
+                case Server_Respond_case_1
+                by solve( !KU( ~rs ) @ #vk.40 )
+              next
+                case Server_Respond_case_2
+                by solve( !KU( ~rs.1 ) @ #vk.41 )
+              next
+                case Server_Respond_case_3
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.20 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.35 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.36 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                by solve( !KU( ~rs ) @ #vk.33 )
+              next
+                case User_Send_case_2
+                by solve( !KU( ~rs ) @ #vk.34 )
+              next
+                case c_exp
+                by solve( !KU( ~rs ) @ #vk.34 )
+              qed
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        by contradiction /* from formulas */
+      qed
+    qed
+  next
+    case split_case_3
+    solve( !KU( h(<~rid, ~d1, '0'>) ) @ #vk.1 )
+      case User_Send
+      solve( !KU( senc(<$U, DH_neutral>, h(<~rid, ~d1, t>)) ) @ #vk.3 )
+        case c_senc
+        solve( !KU( h(<~rid, ~d1, $U, DH_neutral, t>) ) @ #vk.5 )
+          case c_h
+          solve( !KU( ~rid ) @ #vk.15 )
+            case Reveal_Device
+            solve( !KU( h(<$U, DH_neutral, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           DH_neutral>)
+                   ) @ #vk.10 )
+              case Reveal_Session_Key
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<~rid, ~d1, t>) ) @ #vk.14 )
+                case Reveal_Device
+                solve( !KU( ~pw ) @ #vk.29 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.30 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case User_Send_case_1
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.21 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.28 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.29 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case User_Send_case_2
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.22 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.32 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.33 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              next
+                case c_h
+                solve( !KU( h(<~pw, ~bio>) ) @ #vk.24 )
+                  case c_h
+                  solve( !KU( ~pw ) @ #vk.31 )
+                    case Reveal_Password
+                    solve( !KU( ~bio ) @ #vk.32 )
+                      case Reveal_Biometric
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case Reveal_Server_Record
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case c_h
+      solve( !KU( ~rid ) @ #vk.9 )
+        case Reveal_Device
+        solve( !KU( senc(<$U, DH_neutral>, h(<~rid, ~d1, t>)) ) @ #vk.4 )
+          case c_senc
+          solve( !KU( h(<~rid, ~d1, $U, DH_neutral, t>) ) @ #vk.7 )
+            case c_h
+            solve( !KU( h(<$U, DH_neutral, h(<$U, $S, 'g'^~rs>), 'g'^~rs, $S, ~d1, 
+                           DH_neutral>)
+                   ) @ #vk.11 )
+              case Reveal_Session_Key
+              by contradiction /* from formulas */
+            next
+              case c_h
+              solve( !KU( h(<~pw, ~bio>) ) @ #vk.18 )
+                case c_h
+                solve( !KU( ~pw ) @ #vk.32 )
+                  case Reveal_Password
+                  solve( !KU( ~bio ) @ #vk.33 )
+                    case Reveal_Biometric
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      next
+        case Reveal_Server_Record
+        by contradiction /* from formulas */
+      qed
+    qed
+  qed
+qed
+
+lemma server_record_allows_impersonation:
+  exists-trace
+  "∃ U S x t k #i #r.
+    (((UserAccept( U, S, x, t, k ) @ #i) ∧ (RevealServer( S, U ) @ #r)) ∧
+     (#r < #i)) ∧
+    (¬(∃ x2 t2 k2 #j. ServerAccept( S, U, x2, t2, k2 ) @ #j))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ U S x t k #i #r.
+  (UserAccept( U, S, x, t, k ) @ #i) ∧ (RevealServer( S, U ) @ #r)
+ ∧
+  (#r < #i) ∧ (∀ x2 t2 k2 #j. (ServerAccept( S, U, x2, t2, k2 ) @ #j) ⇒ ⊥)"
+*/
+simplify
+solve( UserWait( U, S, rid, d1, ~ru, t ) ▶₀ #i )
+  case User_Send
+  solve( !ServerRec( $S, $U, rid.1, d1.1 ) ▶₀ #r )
+    case Register
+    solve( !KU( senc(<d2, Rs>, h(<$U, ~d1, t2>)) ) @ #vk.1 )
+      case c_senc
+      solve( !KU( h(<d2, Rs, ~d1, h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>), t2>)
+             ) @ #vk.3 )
+        case c_h
+        solve( !KU( h(<$U, ~d1, t2>) ) @ #vk.7 )
+          case c_h
+          solve( !KU( h(<$U, 'g'^~ru, d2, Rs, $S, ~d1, z>) ) @ #vk.15 )
+            case c_h
+            solve( !KU( 'g'^~ru ) @ #vk.23 )
+              case User_Send
+              solve( !KU( h(<~rid, ~d1, ~t1>) ) @ #vk.27 )
+                case c_h
+                solve( splitEqs(0) )
+                  case split_case_1
+                  solve( !KU( Rs^~ru ) @ #vk.29 )
+                    case User_Send
+                    solve( !KU( ~d1 ) @ #vk.23 )
+                      case Reveal_Server_Record
+                      solve( !KU( ~rid ) @ #vk.29 )
+                        case Reveal_Server_Record
+                        solve( !KU( ~t1 ) @ #vk.30 )
+                          case User_Send
+                          SOLVED // trace found
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: hardened.spthy
+
+  processing time: 37.07s
+  
+  executable (exists-trace): verified (11 steps)
+  key_secrecy_user (all-traces): verified (87 steps)
+  perfect_forward_secrecy (all-traces): verified (99 steps)
+  user_authenticates_server (all-traces): verified (202 steps)
+  server_authenticates_user_injective (all-traces): verified (106 steps)
+  key_secrecy_server (all-traces): verified (152 steps)
+  perfect_forward_secrecy_server (all-traces): verified (158 steps)
+  server_record_allows_impersonation (exists-trace): verified (15 steps)
+
+==============================================================================

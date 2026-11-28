@@ -1,0 +1,149 @@
+{
+  "controls_passed": 10,
+  "results": [
+    {
+      "protocol": "published",
+      "adversary": "A1 passive eavesdropper",
+      "note": "the public channel only",
+      "holds": [],
+      "session_key_recoverable": false,
+      "can_forge_msg1": false
+    },
+    {
+      "protocol": "published",
+      "adversary": "A2 ephemeral leak",
+      "note": "+ this session's randomness",
+      "holds": [
+        "x4",
+        "x5"
+      ],
+      "session_key_recoverable": false,
+      "can_forge_msg1": false
+    },
+    {
+      "protocol": "published",
+      "adversary": "A3 scenario-server breach",
+      "note": "+ {avt, RID, D1, FI, x3} as SS_j stores it",
+      "holds": [
+        "D1",
+        "FI",
+        "RID",
+        "x3"
+      ],
+      "session_key_recoverable": true,
+      "can_forge_msg1": true
+    },
+    {
+      "protocol": "published",
+      "adversary": "A4 device breach",
+      "note": "+ RID_i and D1 recovered from the device",
+      "holds": [
+        "D1",
+        "RID"
+      ],
+      "session_key_recoverable": true,
+      "can_forge_msg1": true
+    },
+    {
+      "protocol": "published",
+      "adversary": "A5 every long-term value",
+      "note": "the wording of Section V-6",
+      "holds": [
+        "D1",
+        "FI",
+        "RID",
+        "skSS",
+        "x3"
+      ],
+      "session_key_recoverable": true,
+      "can_forge_msg1": true
+    },
+    {
+      "protocol": "published",
+      "adversary": "A6 control: long-term and ephemeral",
+      "note": "must break both, or the checker is wrong",
+      "holds": [
+        "D1",
+        "FI",
+        "RID",
+        "x3",
+        "x4",
+        "x5"
+      ],
+      "session_key_recoverable": true,
+      "can_forge_msg1": true
+    },
+    {
+      "protocol": "repaired",
+      "adversary": "A1 passive eavesdropper",
+      "note": "the public channel only",
+      "holds": [],
+      "session_key_recoverable": false,
+      "can_forge_msg1": false
+    },
+    {
+      "protocol": "repaired",
+      "adversary": "A2 ephemeral leak",
+      "note": "+ this session's randomness",
+      "holds": [
+        "rs",
+        "ru"
+      ],
+      "session_key_recoverable": false,
+      "can_forge_msg1": false
+    },
+    {
+      "protocol": "repaired",
+      "adversary": "A3 scenario-server breach",
+      "note": "+ {avt, RID, D1, FI, x3} as SS_j stores it",
+      "holds": [
+        "D1",
+        "FI",
+        "RID",
+        "x3"
+      ],
+      "session_key_recoverable": false,
+      "can_forge_msg1": true
+    },
+    {
+      "protocol": "repaired",
+      "adversary": "A4 device breach",
+      "note": "+ RID_i and D1 recovered from the device",
+      "holds": [
+        "D1",
+        "RID"
+      ],
+      "session_key_recoverable": false,
+      "can_forge_msg1": true
+    },
+    {
+      "protocol": "repaired",
+      "adversary": "A5 every long-term value",
+      "note": "the wording of Section V-6",
+      "holds": [
+        "D1",
+        "FI",
+        "RID",
+        "skSS",
+        "x3"
+      ],
+      "session_key_recoverable": false,
+      "can_forge_msg1": true
+    },
+    {
+      "protocol": "repaired",
+      "adversary": "A6 control: long-term and ephemeral",
+      "note": "must break both, or the checker is wrong",
+      "holds": [
+        "D1",
+        "FI",
+        "RID",
+        "rs",
+        "ru",
+        "x3"
+      ],
+      "session_key_recoverable": true,
+      "can_forge_msg1": true
+    }
+  ]
+}

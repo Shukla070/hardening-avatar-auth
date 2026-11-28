@@ -1,0 +1,333 @@
+{
+  "machine": {
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "processor": "x86_64",
+    "python": "3.10.12"
+  },
+  "trials": 2000,
+  "configured_q_levels": 65535,
+  "configured_bits": 16,
+  "q_bits": [
+    6,
+    8,
+    10,
+    12,
+    14,
+    16
+  ],
+  "errors": [
+    1e-06,
+    1e-05,
+    3e-05,
+    0.0001,
+    0.0003,
+    0.001,
+    0.003,
+    0.01,
+    0.03,
+    0.1
+  ],
+  "workable_resolutions": [],
+  "match_rate": [
+    {
+      "bits": 6,
+      "rel_error": 1e-06,
+      "rate": 1.0
+    },
+    {
+      "bits": 6,
+      "rel_error": 1e-05,
+      "rate": 0.995
+    },
+    {
+      "bits": 6,
+      "rel_error": 3e-05,
+      "rate": 0.9785
+    },
+    {
+      "bits": 6,
+      "rel_error": 0.0001,
+      "rate": 0.9375
+    },
+    {
+      "bits": 6,
+      "rel_error": 0.0003,
+      "rate": 0.842
+    },
+    {
+      "bits": 6,
+      "rel_error": 0.001,
+      "rate": 0.5295
+    },
+    {
+      "bits": 6,
+      "rel_error": 0.003,
+      "rate": 0.1215
+    },
+    {
+      "bits": 6,
+      "rel_error": 0.01,
+      "rate": 0.002
+    },
+    {
+      "bits": 6,
+      "rel_error": 0.03,
+      "rate": 0.0
+    },
+    {
+      "bits": 6,
+      "rel_error": 0.1,
+      "rate": 0.0
+    },
+    {
+      "bits": 8,
+      "rel_error": 1e-06,
+      "rate": 0.9975
+    },
+    {
+      "bits": 8,
+      "rel_error": 1e-05,
+      "rate": 0.975
+    },
+    {
+      "bits": 8,
+      "rel_error": 3e-05,
+      "rate": 0.9345
+    },
+    {
+      "bits": 8,
+      "rel_error": 0.0001,
+      "rate": 0.7845
+    },
+    {
+      "bits": 8,
+      "rel_error": 0.0003,
+      "rate": 0.466
+    },
+    {
+      "bits": 8,
+      "rel_error": 0.001,
+      "rate": 0.0545
+    },
+    {
+      "bits": 8,
+      "rel_error": 0.003,
+      "rate": 0.0005
+    },
+    {
+      "bits": 8,
+      "rel_error": 0.01,
+      "rate": 0.0
+    },
+    {
+      "bits": 8,
+      "rel_error": 0.03,
+      "rate": 0.0
+    },
+    {
+      "bits": 8,
+      "rel_error": 0.1,
+      "rate": 0.0
+    },
+    {
+      "bits": 10,
+      "rel_error": 1e-06,
+      "rate": 0.9935
+    },
+    {
+      "bits": 10,
+      "rel_error": 1e-05,
+      "rate": 0.9085
+    },
+    {
+      "bits": 10,
+      "rel_error": 3e-05,
+      "rate": 0.7515
+    },
+    {
+      "bits": 10,
+      "rel_error": 0.0001,
+      "rate": 0.3565
+    },
+    {
+      "bits": 10,
+      "rel_error": 0.0003,
+      "rate": 0.0375
+    },
+    {
+      "bits": 10,
+      "rel_error": 0.001,
+      "rate": 0.0
+    },
+    {
+      "bits": 10,
+      "rel_error": 0.003,
+      "rate": 0.0
+    },
+    {
+      "bits": 10,
+      "rel_error": 0.01,
+      "rate": 0.0
+    },
+    {
+      "bits": 10,
+      "rel_error": 0.03,
+      "rate": 0.0
+    },
+    {
+      "bits": 10,
+      "rel_error": 0.1,
+      "rate": 0.0
+    },
+    {
+      "bits": 12,
+      "rel_error": 1e-06,
+      "rate": 0.96
+    },
+    {
+      "bits": 12,
+      "rel_error": 1e-05,
+      "rate": 0.6855
+    },
+    {
+      "bits": 12,
+      "rel_error": 3e-05,
+      "rate": 0.273
+    },
+    {
+      "bits": 12,
+      "rel_error": 0.0001,
+      "rate": 0.0095
+    },
+    {
+      "bits": 12,
+      "rel_error": 0.0003,
+      "rate": 0.0
+    },
+    {
+      "bits": 12,
+      "rel_error": 0.001,
+      "rate": 0.0
+    },
+    {
+      "bits": 12,
+      "rel_error": 0.003,
+      "rate": 0.0
+    },
+    {
+      "bits": 12,
+      "rel_error": 0.01,
+      "rate": 0.0
+    },
+    {
+      "bits": 12,
+      "rel_error": 0.03,
+      "rate": 0.0
+    },
+    {
+      "bits": 12,
+      "rel_error": 0.1,
+      "rate": 0.0
+    },
+    {
+      "bits": 14,
+      "rel_error": 1e-06,
+      "rate": 0.8625
+    },
+    {
+      "bits": 14,
+      "rel_error": 1e-05,
+      "rate": 0.18
+    },
+    {
+      "bits": 14,
+      "rel_error": 3e-05,
+      "rate": 0.0055
+    },
+    {
+      "bits": 14,
+      "rel_error": 0.0001,
+      "rate": 0.0
+    },
+    {
+      "bits": 14,
+      "rel_error": 0.0003,
+      "rate": 0.0
+    },
+    {
+      "bits": 14,
+      "rel_error": 0.001,
+      "rate": 0.0
+    },
+    {
+      "bits": 14,
+      "rel_error": 0.003,
+      "rate": 0.0
+    },
+    {
+      "bits": 14,
+      "rel_error": 0.01,
+      "rate": 0.0
+    },
+    {
+      "bits": 14,
+      "rel_error": 0.03,
+      "rate": 0.0
+    },
+    {
+      "bits": 14,
+      "rel_error": 0.1,
+      "rate": 0.0
+    },
+    {
+      "bits": 16,
+      "rel_error": 1e-06,
+      "rate": 0.5305
+    },
+    {
+      "bits": 16,
+      "rel_error": 1e-05,
+      "rate": 0.0005
+    },
+    {
+      "bits": 16,
+      "rel_error": 3e-05,
+      "rate": 0.0
+    },
+    {
+      "bits": 16,
+      "rel_error": 0.0001,
+      "rate": 0.0
+    },
+    {
+      "bits": 16,
+      "rel_error": 0.0003,
+      "rate": 0.0
+    },
+    {
+      "bits": 16,
+      "rel_error": 0.001,
+      "rate": 0.0
+    },
+    {
+      "bits": 16,
+      "rel_error": 0.003,
+      "rate": 0.0
+    },
+    {
+      "bits": 16,
+      "rel_error": 0.01,
+      "rate": 0.0
+    },
+    {
+      "bits": 16,
+      "rel_error": 0.03,
+      "rate": 0.0
+    },
+    {
+      "bits": 16,
+      "rel_error": 0.1,
+      "rate": 0.0
+    }
+  ]
+}

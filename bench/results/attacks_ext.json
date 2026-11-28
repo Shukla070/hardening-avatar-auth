@@ -1,0 +1,199 @@
+{
+  "machine": {
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+    "processor": "x86_64",
+    "python": "3.10.12"
+  },
+  "tests": [
+    {
+      "version": "published",
+      "claim": "server compromise (residual risk)",
+      "attack": "server record -> log in as the user",
+      "sent": "MSG1 built from SS_j's RID_i, D1",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "accepted",
+      "outcome": "accepted",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "server compromise (residual risk)",
+      "attack": "server record -> pose as SS_j",
+      "sent": "MSG2 forged from SS_j's record",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "client accepts the fake server",
+      "outcome": "accepted",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "known-session-key security",
+      "attack": "SK of an earlier session revealed",
+      "sent": "SK1 + transcript of session 2",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "session 2 key independent of SK1",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "man in the middle",
+      "attack": "one bit flipped in MS3",
+      "sent": "MS3 ^ 1 at byte 5",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "client rejects",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "replay of MSG2",
+      "attack": "MSG2 of an earlier session",
+      "sent": "old {MS3, MS4, T2}",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "client rejects",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "reflection",
+      "attack": "MSG1 reflected back as MSG2",
+      "sent": "MS3 := MS1, MS4 := MS2",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "client rejects",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "server compromise (residual risk)",
+      "attack": "server record -> log in as the user",
+      "sent": "MSG1 built from SS_j's RID_i, D1",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "accepted",
+      "outcome": "accepted",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "server compromise (residual risk)",
+      "attack": "server record -> pose as SS_j",
+      "sent": "MSG2 forged from SS_j's record",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "client accepts the fake server",
+      "outcome": "accepted",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "known-session-key security",
+      "attack": "SK of an earlier session revealed",
+      "sent": "SK1 + transcript of session 2",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "session 2 key independent of SK1",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "man in the middle",
+      "attack": "one bit flipped in MS3",
+      "sent": "MS3 ^ 1 at byte 5",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "client rejects",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "replay of MSG2",
+      "attack": "MSG2 of an earlier session",
+      "sent": "old {MS3, MS4, T2}",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "client rejects",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "reflection",
+      "attack": "MSG1 reflected back as MSG2",
+      "sent": "MS3 := MS1, MS4 := MS2",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "client rejects",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "ephemeral point is validated",
+      "attack": "R_u: all-zero encoding",
+      "sent": "all-zero encoding",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Invalid ephemeral point",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "ephemeral point is validated",
+      "attack": "R_u: truncated point",
+      "sent": "truncated point",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "ephemeral point is validated",
+      "attack": "R_u: uncompressed garbage",
+      "sent": "uncompressed garbage",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "stale pseudonym",
+      "attack": "MSG1 with a pseudonym two ratchets old",
+      "sent": "P^(k-2)",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "both",
+      "claim": "biometric leakage",
+      "attack": "helper data + device + password, no face",
+      "sent": "enumerate the 2^16 codewords",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "r_i recovered after 47988 of 65536 candidates in 0.6 s",
+      "outcome": "accepted",
+      "as_claimed": true,
+      "candidates": 65536,
+      "trials": 47988,
+      "seconds": 0.5672669039922766
+    }
+  ]
+}

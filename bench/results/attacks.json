@@ -1,0 +1,391 @@
+{
+  "machine": {
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+    "processor": "x86_64",
+    "python": "3.10.12"
+  },
+  "tests": [
+    {
+      "version": "published",
+      "claim": "resists replay attack",
+      "attack": "replay an accepted MSG1",
+      "sent": "the message verbatim",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Replayed request",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "resists replay attack",
+      "attack": "MSG1 with an expired T1",
+      "sent": "T1 aged 150s",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Timestamp expired",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "resists replay attack",
+      "attack": "MSG1 with a future T1",
+      "sent": "T1 ahead 150s",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Timestamp expired",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "resists user impersonation",
+      "attack": "MSG1 fabricated from nothing",
+      "sent": "random MS1, MS2",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "resists user impersonation",
+      "attack": "MSG1 built from a known avt_i",
+      "sent": "avt_i known, no RID_i/D1",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "resists man-in-the-middle",
+      "attack": "one bit flipped in MS1",
+      "sent": "MS1 ^ 1",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "resists man-in-the-middle",
+      "attack": "one bit flipped in MS2",
+      "sent": "MS2 ^ 1",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "resists man-in-the-middle",
+      "attack": "T1 altered, MS1/MS2 untouched",
+      "sent": "T1 + 1s",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "perfect forward security (Section V-6)",
+      "attack": "server record + recorded transcript",
+      "sent": "{avt_i, RID_i, D1, FI_i, x3} as SS_j stores it",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "past session key recovered",
+      "outcome": "accepted",
+      "as_claimed": true,
+      "recovered_past_session_key": true,
+      "verified_against_transcript_MS4": true,
+      "long_term_values_used": [
+        "RID_i",
+        "D1"
+      ]
+    },
+    {
+      "version": "published",
+      "claim": "mutual authentication",
+      "attack": "one bit flipped in MS4",
+      "sent": "MS4 ^ 1",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "client rejects the server",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "published",
+      "claim": "session keys are independent",
+      "attack": "two logins by one user",
+      "sent": "SK1 3ae38227.. SK2 9a47d176..",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "distinct session keys",
+      "outcome": "accepted",
+      "as_claimed": true,
+      "keys_differ": true
+    },
+    {
+      "version": "published",
+      "claim": "login is unlinkable",
+      "attack": "two MSG1 from one user",
+      "sent": "compare MS1 and MS2",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "no field repeats",
+      "outcome": "accepted",
+      "as_claimed": true,
+      "unlinkable": true
+    },
+    {
+      "version": "repaired",
+      "claim": "resists replay attack",
+      "attack": "replay an accepted MSG1",
+      "sent": "the message verbatim",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Replayed request",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "resists replay attack",
+      "attack": "MSG1 with an expired T1",
+      "sent": "T1 aged 150s",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Timestamp expired",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "resists replay attack",
+      "attack": "MSG1 with a future T1",
+      "sent": "T1 ahead 150s",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Timestamp expired",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "resists user impersonation",
+      "attack": "MSG1 fabricated from nothing",
+      "sent": "random MS1, MS2",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "resists user impersonation",
+      "attack": "MSG1 built from a known avt_i",
+      "sent": "avt_i known, no RID_i/D1",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "resists man-in-the-middle",
+      "attack": "one bit flipped in MS1",
+      "sent": "MS1 ^ 1",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "resists man-in-the-middle",
+      "attack": "one bit flipped in MS2",
+      "sent": "MS2 ^ 1",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "resists man-in-the-middle",
+      "attack": "T1 altered, MS1/MS2 untouched",
+      "sent": "T1 + 1s",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "perfect forward security (Section V-6)",
+      "attack": "server record + recorded transcript",
+      "sent": "{avt_i, RID_i, D1, FI_i, x3} as SS_j stores it",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "session key not recoverable",
+      "outcome": "rejected",
+      "as_claimed": true,
+      "recovered_past_session_key": false,
+      "verified_against_transcript_MS4": false,
+      "long_term_values_used": [
+        "RID_i",
+        "D1"
+      ]
+    },
+    {
+      "version": "repaired",
+      "claim": "mutual authentication",
+      "attack": "one bit flipped in MS4",
+      "sent": "MS4 ^ 1",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "client rejects the server",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "session keys are independent",
+      "attack": "two logins by one user",
+      "sent": "SK1 a81b2e0c.. SK2 1e96f153..",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "distinct session keys",
+      "outcome": "accepted",
+      "as_claimed": true,
+      "keys_differ": true
+    },
+    {
+      "version": "repaired",
+      "claim": "login is unlinkable",
+      "attack": "two MSG1 from one user",
+      "sent": "compare MS1 and MS2",
+      "expected": "accepted",
+      "http_status": 200,
+      "server_said": "no field repeats",
+      "outcome": "accepted",
+      "as_claimed": true,
+      "unlinkable": true
+    },
+    {
+      "version": "repaired",
+      "claim": "ephemeral point is validated",
+      "attack": "MSG1 with an off-curve R_u",
+      "sent": "x = 1, not on P-256",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Invalid ephemeral point",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "repaired",
+      "claim": "pseudonym resolves or fails in one lookup",
+      "attack": "MSG1 with an unknown P",
+      "sent": "random pseudonym",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "both",
+      "claim": "avatar uniqueness",
+      "attack": "second identity under a taken avt_i",
+      "sent": "duplicate avt_i",
+      "expected": "rejected",
+      "http_status": 409,
+      "server_said": "Avatar/Identity already registered locally",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "both",
+      "claim": "identity uniqueness on the ledger",
+      "attack": "re-register an anchored HID_i",
+      "sent": "duplicate HID_i",
+      "expected": "rejected",
+      "http_status": 409,
+      "server_said": "Avatar/Identity already registered locally",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "both",
+      "claim": "commitments are session-bound",
+      "attack": "notification with a random tag",
+      "sent": "tag guessed",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Notification authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "both",
+      "claim": "commitments are session-bound",
+      "attack": "notification tagged under a wrong SK",
+      "sent": "tag under SK'",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Notification authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "both",
+      "claim": "commitments are session-bound",
+      "attack": "notification from an unknown avatar",
+      "sent": "no session",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "Notification authentication failed",
+      "outcome": "rejected",
+      "as_claimed": true
+    },
+    {
+      "version": "both",
+      "claim": "login state is not observable",
+      "attack": "unauthenticated probe of two avatars",
+      "sent": "one logged in, one not",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "same reply either way",
+      "outcome": "rejected",
+      "as_claimed": true,
+      "distinct_replies": 1
+    },
+    {
+      "version": "both",
+      "claim": "resists avatar forgery",
+      "attack": "deepfake at 1% relative error",
+      "sent": "33/45 appearance bytes differ",
+      "expected": "rejected",
+      "http_status": 401,
+      "server_said": "FI_i mismatch",
+      "outcome": "rejected",
+      "as_claimed": true,
+      "bytes_differing": 33,
+      "bytes_total": 45
+    }
+  ]
+}

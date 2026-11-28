@@ -1,0 +1,76 @@
+{
+  "machine": {
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "processor": "x86_64",
+    "python": "3.10.12"
+  },
+  "iterations": 20000,
+  "size_model": {
+    "hash": 256,
+    "id": 160,
+    "random": 160,
+    "point": 320,
+    "timestamp": 32
+  },
+  "coverage": {
+    "MS1": {
+      "payload_bits": 320,
+      "mask_bits": 256,
+      "covered_bits": 256,
+      "exposed_bits": 64,
+      "exposed_fields": [
+        {
+          "field": "x4",
+          "bits": 64
+        }
+      ],
+      "blocks_needed": 2
+    },
+    "MS3": {
+      "payload_bits": 416,
+      "mask_bits": 256,
+      "covered_bits": 256,
+      "exposed_bits": 160,
+      "exposed_fields": [
+        {
+          "field": "x5",
+          "bits": 160
+        }
+      ],
+      "blocks_needed": 2
+    }
+  },
+  "recovery": {
+    "MS1": {
+      "recovered": "low 64 bits of x4",
+      "correct": true,
+      "x4_bits_remaining": 96
+    },
+    "MS3": {
+      "recovered": "x5 in full",
+      "correct": true,
+      "x5_bits_remaining": 0,
+      "D2_recomputable": true
+    }
+  },
+  "cost": {
+    "MS1": {
+      "payload_bytes": 40,
+      "published_ms": 0.00439847430006921,
+      "counter_mode_ms": 0.006560171650016855,
+      "extra_ms": 0.0021616973499476444,
+      "extra_hash_calls": 1
+    },
+    "MS3": {
+      "payload_bytes": 52,
+      "published_ms": 0.005108612100048049,
+      "counter_mode_ms": 0.007390084650069184,
+      "extra_ms": 0.002281472550021135,
+      "extra_hash_calls": 1
+    }
+  },
+  "paper_terms": {
+    "extra_user_ms": 0.0066,
+    "extra_server_ms": 0.0037
+  }
+}

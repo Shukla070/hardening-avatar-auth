@@ -1,0 +1,191 @@
+{
+  "login": {
+    "rows": [
+      {
+        "message": "MSG1  Ui -> SSj",
+        "paper_bits": 608,
+        "binary_bits": 568,
+        "wire_bits": 1472
+      },
+      {
+        "message": "MSG2  SSj -> Ui",
+        "paper_bits": 704,
+        "binary_bits": 704,
+        "wire_bits": 1736
+      }
+    ],
+    "totals": {
+      "paper": 1312,
+      "binary": 1272,
+      "wire": 3208
+    }
+  },
+  "avatar": {
+    "rows": [
+      {
+        "message": "Ui -> Uj  {Img_j, HID_i, avt_i}",
+        "paper_bits": 672,
+        "binary_bits": 608,
+        "wire_bits": 1424
+      },
+      {
+        "message": "SSj -> Uj {D3}",
+        "paper_bits": 416,
+        "binary_bits": 640,
+        "wire_bits": 1360
+      },
+      {
+        "message": "SSj -> Ui {D4}",
+        "paper_bits": 416,
+        "binary_bits": 640,
+        "wire_bits": 1360
+      },
+      {
+        "message": "Uj -> Ui  {Img_i, HID_j, avt_j}",
+        "paper_bits": 672,
+        "binary_bits": 664,
+        "wire_bits": 1536
+      },
+      {
+        "message": "Ui -> Uj  {D5, MS5, T4}",
+        "paper_bits": 608,
+        "binary_bits": 552,
+        "wire_bits": 1432
+      },
+      {
+        "message": "Uj -> Ui  {D7, MS6, T5}",
+        "paper_bits": 608,
+        "binary_bits": 552,
+        "wire_bits": 1432
+      }
+    ],
+    "totals": {
+      "paper": 3392,
+      "binary": 3656,
+      "wire": 8544
+    }
+  },
+  "memory": {
+    "user": {
+      "paper_model_bits": 1344,
+      "implementation_bits": 8464,
+      "extra_fields": [
+        "enc_sk_i",
+        "avatar",
+        "bio_mode",
+        "P"
+      ]
+    },
+    "server": {
+      "paper_model_bits": 1088,
+      "implementation_bits": 1288,
+      "extra_fields": [
+        "P_cur"
+      ]
+    },
+    "blockchain": {
+      "paper_model_bits": 576,
+      "implementation_bits": 1680,
+      "extra_fields": []
+    }
+  },
+  "paper_login_bits": {
+    "Patwe and Mane [48]": 1504,
+    "Kim et al. [14]": 1600,
+    "Ryu et al. [12]": 1440,
+    "Li et al. [11]": 2336,
+    "Son et al. [10]": 1856,
+    "Proposed (paper)": 1312
+  },
+  "table_vi": {
+    "ours": {
+      "user": 608,
+      "server": 704,
+      "total": 1312
+    },
+    "paper": {
+      "Patwe and Mane [48]": {
+        "user": 928,
+        "server": 576,
+        "total": 1504,
+        "messages": 2
+      },
+      "Kim et al. [14]": {
+        "user": 1056,
+        "server": 544,
+        "total": 1600,
+        "messages": 2
+      },
+      "Ryu et al. [12]": {
+        "user": 832,
+        "server": 608,
+        "total": 1440,
+        "messages": 2
+      },
+      "Li et al. [11]": {
+        "user": 1920,
+        "server": 416,
+        "total": 2336,
+        "messages": 3
+      },
+      "Son et al. [10]": {
+        "user": 1248,
+        "server": 608,
+        "total": 1856,
+        "messages": 2
+      },
+      "Proposed (paper)": {
+        "user": 608,
+        "server": 704,
+        "total": 1312,
+        "messages": 2
+      }
+    }
+  },
+  "table_ix": {
+    "ours": {
+      "user": 1344,
+      "server": 1088,
+      "blockchain": 576,
+      "total": 3008
+    },
+    "paper": {
+      "Patwe and Mane [48]": {
+        "user": 1568,
+        "server": 928,
+        "blockchain": 640,
+        "total": 3136
+      },
+      "Kim et al. [14]": {
+        "user": 1952,
+        "server": 672,
+        "blockchain": 512,
+        "total": 3136
+      },
+      "Ryu et al. [12]": {
+        "user": 1312,
+        "server": 928,
+        "blockchain": 896,
+        "total": 3136
+      },
+      "Li et al. [11]": {
+        "user": 1568,
+        "server": 928,
+        "blockchain": 896,
+        "total": 3392
+      },
+      "Son et al. [10]": {
+        "user": 1248,
+        "server": 1120,
+        "blockchain": 576,
+        "total": 2944
+      },
+      "Proposed (paper)": {
+        "user": 1344,
+        "server": 1088,
+        "blockchain": 576,
+        "total": 3008
+      }
+    }
+  }
+}

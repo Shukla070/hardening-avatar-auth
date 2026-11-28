@@ -1,0 +1,89 @@
+{
+  "claims": [
+    {
+      "n": 1,
+      "title": "Mutual authentication",
+      "evidence": "bench/attacks.py: MS2 and MS4 under tampering",
+      "verdict": "upheld",
+      "detail": "the server refuses a flipped $MS_2$ and the client refuses a flipped $MS_4$, so each side authenticates the other"
+    },
+    {
+      "n": 2,
+      "title": "Anonymity and nontraceability",
+      "evidence": "bench/attacks.py: two MSG1 from one user, and the notification probe",
+      "verdict": "upheld, with a qualification",
+      "detail": "login is unlinkable -- no field of MSG1 repeats across sessions. The interaction notification of Section IV-D is another matter: it is specified only as \"Ui notifies the SS_j\", so as published anyone can trigger it for a named pair and learn from the outcome who is logged in. Authenticating it, and checking that before the session lookup, closes the oracle"
+    },
+    {
+      "n": 3,
+      "title": "Resistance to stolen smart device attacks",
+      "evidence": "bench/key_entropy.py",
+      "verdict": "upheld, with a qualification",
+      "detail": "the stored values are indeed one-way; what they cost to guess is claim 4, and Theorem~1 puts that at $2^{lb}|D|$",
+      "editorial": true
+    },
+    {
+      "n": 4,
+      "title": "Resistance to offline password guessing",
+      "evidence": "bench/key_entropy.py",
+      "verdict": "does not hold",
+      "detail": "Theorem~1 prices this at $2^{lb}|D|$, an accounting that does not include $ID_i$; a face modality at usable error tolerance gives a provable $lb = 15$, so $2^{35}$, 1.1 minutes at $10^9$ hashes per second"
+    },
+    {
+      "n": 5,
+      "title": "Resistance to ephemeral secret leakage",
+      "evidence": "eval/symbolic.py, adversary A2",
+      "verdict": "upheld",
+      "detail": "the conclusion holds, though not quite for the reason given: $D_2$ follows from $x_5$ and $avt_i$ is public, and it is $D_1$ alone that stops the derivation"
+    },
+    {
+      "n": 6,
+      "title": "Perfect forward security",
+      "evidence": "bench/attacks.py and eval/symbolic.py, adversaries A3 to A5",
+      "verdict": "does not hold",
+      "detail": "the record Section~IV-B has $SS_j$ store, with a recorded transcript, yields the session key; the repaired login does not"
+    },
+    {
+      "n": 7,
+      "title": "Resistance to impersonation attacks",
+      "evidence": "bench/attacks.py: fabricated MSG1, and MSG1 from a known avt_i",
+      "verdict": "upheld",
+      "detail": "without $RID_i$ and $D_1$ no $MSG_1$ is accepted"
+    },
+    {
+      "n": 8,
+      "title": "Resistance to privileged internal attacks",
+      "evidence": "bench/attacks.py: the interaction-notification rows",
+      "verdict": "upheld",
+      "detail": "commitments are released only against a tag under a live session key"
+    },
+    {
+      "n": 9,
+      "title": "Resistance to replay and man-in-the-middle attacks",
+      "evidence": "bench/attacks.py: replay, expired and future T1, bit flips",
+      "verdict": "upheld",
+      "detail": "the freshness window and the replay cache stop all four"
+    },
+    {
+      "n": 10,
+      "title": "Resistance to de-synchronization attacks",
+      "evidence": "tests/test_repaired.py: the ratchet and its retry window",
+      "verdict": "upheld",
+      "detail": "the published login keeps no per-session state to desynchronise; the repaired one does, and retains the previous pseudonym so a lost MSG2 cannot lock a client out",
+      "editorial": true
+    },
+    {
+      "n": 11,
+      "title": "Resistance to forgery attacks",
+      "evidence": "bench/attacks.py and bench/avatar_commitment.py",
+      "verdict": "upheld, with a qualification",
+      "detail": "a deepfake is rejected against $FI_i$, but the paper does not specify the map that produces $Img_i$, and that map carries the whole tolerance",
+      "editorial": true
+    }
+  ],
+  "counts": {
+    "upheld": 6,
+    "upheld, with a qualification": 3,
+    "does not hold": 2
+  }
+}

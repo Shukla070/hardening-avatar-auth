@@ -1,0 +1,17 @@
+# Pinned so every laptop installs the same, tested versions.
+# Runtime
+Flask==3.1.3
+Werkzeug==3.1.8
+waitress==3.0.2
+requests==2.34.2
+cryptography==50.0.1
+reedsolo==1.7.0
+numpy==2.5.3
+# Real face biometrics (--bio camera): face models + BCH error correction
+opencv-python==5.0.0.93
+galois==0.4.11
+# Benchmarks (bench/plots.py)
+matplotlib==3.11.2
+# Development: tests and the coding-standard checks (see pyproject.toml)
+pytest==9.1.1
+ruff==0.16.9

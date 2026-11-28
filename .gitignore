@@ -1,0 +1,18 @@
+venv/
+__pycache__/
+*.pyc
+
+# Runtime state (databases, simulated blockchain, server keys)
+data/*
+!data/.gitkeep
+
+# Benchmark output: the JSON results behind the paper are kept; figures are regenerated
+bench/results/*.png
+bench/results/*.pdf
+
+# demo scratch
+_preview_*.png
+_demo_transfer.tgz
+
+# Face models (downloaded on first use by src/core/biometric_camera.py)
+models/

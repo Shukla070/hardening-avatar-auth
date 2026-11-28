@@ -1,0 +1,74 @@
+{
+  "user": {
+    "HID_i": "d8dcd25f8c1c5b63e8a49bce2fbea8f9441654ada10880e35c6b2d0714e48962",
+    "sigma_i": "a50a3cec398ba8d289f7585cf29fe1653fd93298a737da1b233ac76b295dcc35",
+    "avt_i": "Avt_bench0_95",
+    "HRID_i": "fe253113b93d334b55b033a439f162e276649ff25c4c40d5ab09aaed84dfbcd8",
+    "HD1": "848f253a6e7d6a93bdc8c720e0551aad7eaec7055e6280ef2ea2fe505a1cfdb9",
+    "UG_i": "753d73a5a99ee3739833a24530c72924a310f1fc955397e6ee7a5d00a4e45744",
+    "enc_sk_i": "4362cd48c639f38f94c685ba6e590c29d58433ce63c6b57bd03b0f5bc80a3adddae3b1fb06abf363d1a823a2ff043284526b78f58840fe4084872d8bdcf2d2cd0ceab134b4d24fe29e84a12fcecac841ca8cfb5836643b04b65405770de1c2a4bbad780990633bde346a03c083d0b46dd48a68ed60e018f4a55e62c5a87e79678353e89ed899d3b7ed351f62a885f859f9b0ac863eea3e028d8fb56d9dc5dade1b9b607f301932f19d005e122978575000b91e11ada3aec246a31f9093b10c7324d32da3f8a0b55feaab6ca0a24c178626e3cbe6938bd0d82909e70af4fbe7a9eeccb1570abfb632e1d67ce4b3619ed08847cf352a5809f43d2e99e6c753c2f89e9aa9385bb77dbf547ffe65e2",
+    "avatar": {
+      "geometry": {
+        "height": 1.863645596543817,
+        "shoulder_width": 0.4589923427440894,
+        "head_scale": 0.8129573358505804,
+        "limb_ratio": 0.550567993489709
+      },
+      "texture": {
+        "skin_rgb": [
+          19,
+          73,
+          198
+        ],
+        "hair_rgb": [
+          161,
+          147,
+          206
+        ],
+        "outfit_rgb": [
+          210,
+          1,
+          220
+        ]
+      },
+      "shading": {
+        "reflectance": 0.825944508438982,
+        "roughness": 0.31259792296419575,
+        "subsurface": 0.018816794470216558
+      },
+      "accessories": [
+        {
+          "name": "watch",
+          "offset": [
+            -0.02392800434343048,
+            0.07877926666527263,
+            -0.07043894554562341
+          ]
+        },
+        {
+          "name": "headphones",
+          "offset": [
+            -0.000312587891308877,
+            -0.009722685797555641,
+            -0.061761786223419574
+          ]
+        }
+      ]
+    },
+    "bio_mode": "sim",
+    "P": "a96edeb1ebecfeecf67c059ed3d1d5e07b60d91673a386669abd3126cefc1720",
+    "_sim_embedding_seed": 500
+  },
+  "server": {
+    "avt_i": "Avt_bench0_95",
+    "RID_i": "edc67e731f00c0c61c6dc4886144583ed1d979829293e7386817f223803f1c1d",
+    "D1": "976c6a5ac840991ef415300cb8e02071d913217590bd2702edbca69e5efc5d7c",
+    "FI_i": "c4ac2ef3ab5953b19d5315c9eb2e7b6be3991b611d983e513cab327c2154d93f",
+    "x3": "63204791de943647d5229354e761d7bb786fe72a",
+    "P_cur": "a96edeb1ebecfeecf67c059ed3d1d5e07b60d91673a386669abd3126cefc1720"
+  },
+  "blockchain": {
+    "HID": "d8dcd25f8c1c5b63e8a49bce2fbea8f9441654ada10880e35c6b2d0714e48962",
+    "PK": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEJ7vkLMAkKahd0Ioaomlcb92sBOPC\nSXBUpQUodVjdvsisLbSmkbX7ZK7AW54Nawfm4ebx/VKGMoheLXpR1OIVNw==\n-----END PUBLIC KEY-----\n"
+  }
+}

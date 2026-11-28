@@ -1,0 +1,53 @@
+# Coding standard for this project.
+#
+#   Style      PEP 8, enforced by ruff; code formatted Black-style (`ruff format`)
+#   Imports    sorted: standard library, third-party, then our own modules
+#   Docstrings PEP 257, Google style (Args: / Returns: where a function has them);
+#              every module starts with a docstring saying what it is for
+#   Naming     snake_case functions/variables, CapWords classes, UPPER_CASE constants,
+#              _leading_underscore for module-private helpers
+#   Exception  protocol values keep the paper's notation (HID_i, RID_i, D1, MS2,
+#              SK_Ui_SSj, ...) so the code can be read side by side with the paper;
+#              the pep8-naming rules N802/N803/N806/N815/N816 are therefore off
+#
+# Check:   python -m ruff check .
+# Format:  python -m ruff format .
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = ["venv", "data"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle (PEP 8)
+    "F",        # pyflakes: unused names, undefined names
+    "I",        # import order
+    "N",        # pep8-naming
+    "B",        # bugbear: likely bugs
+    "UP",       # modern Python syntax
+    "SIM",      # simplifications
+    "D1",       # docstrings present on public modules and classes
+]
+ignore = [
+    "N802", "N803", "N806", "N815", "N816",   # paper notation (see header)
+    "D102", "D103", "D105", "D107",           # function docstrings: encouraged, not required
+    "D104",                                   # packages have no __init__.py
+    "SIM105",                                 # explicit try/except/pass reads clearer here
+    "E402",                                   # sys.path / env set-up must precede some imports
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D1"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "config", "crypto_utils", "biometric_sim", "avatar_sim", "avatar_render", "blockchain_sim",
+    "mobile_client_sim", "server", "device_app", "demo_events", "serve", "common", "storage", "console", "wire_tap",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

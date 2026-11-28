@@ -1,0 +1,275 @@
+{
+  "machine": {
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "processor": "x86_64",
+    "python": "3.10.12"
+  },
+  "repairs": {
+    "R1 forward secrecy": {
+      "user_ops": {
+        "Tm": 2
+      },
+      "server_ops": {
+        "Tm": 2
+      },
+      "user_bits": 160,
+      "server_bits": 160
+    },
+    "R2 indexable login": {
+      "user_ops": {
+        "Th": 1
+      },
+      "server_ops": {
+        "Th": 1
+      },
+      "user_bits": 160,
+      "server_bits": 0
+    },
+    "R3 mask coverage": {
+      "user_ops": {
+        "Th": 1
+      },
+      "server_ops": {
+        "Th": 1
+      },
+      "user_bits": 0,
+      "server_bits": 0
+    }
+  },
+  "in_paper_units": {
+    "label": "paper Table IV",
+    "rows": [
+      {
+        "stage": "as published",
+        "user_ops": "8Th + Tf",
+        "server_ops": "6Th",
+        "user_ms": 21.0528,
+        "server_ms": 0.0222,
+        "user_bits": 608,
+        "server_bits": 704,
+        "total_bits": 1312,
+        "total_ms": 21.075000000000003
+      },
+      {
+        "stage": "+ R1 forward secrecy",
+        "user_ops": "8Th + 2Tm + Tf",
+        "server_ops": "6Th + 2Tm",
+        "user_ms": 52.2528,
+        "server_ms": 24.2222,
+        "user_bits": 768,
+        "server_bits": 864,
+        "total_bits": 1632,
+        "total_ms": 76.475
+      },
+      {
+        "stage": "+ R2 indexable login",
+        "user_ops": "9Th + 2Tm + Tf",
+        "server_ops": "7Th + 2Tm",
+        "user_ms": 52.2594,
+        "server_ms": 24.2259,
+        "user_bits": 928,
+        "server_bits": 864,
+        "total_bits": 1792,
+        "total_ms": 76.4853
+      },
+      {
+        "stage": "+ R3 mask coverage",
+        "user_ops": "10Th + 2Tm + Tf",
+        "server_ops": "8Th + 2Tm",
+        "user_ms": 52.266,
+        "server_ms": 24.229599999999998,
+        "user_bits": 928,
+        "server_bits": 864,
+        "total_bits": 1792,
+        "total_ms": 76.4956
+      }
+    ]
+  },
+  "on_this_machine": {
+    "label": "laptop",
+    "rows": [
+      {
+        "stage": "as published",
+        "user_ops": "8Th + Tf",
+        "server_ops": "6Th",
+        "user_ms": 0.3203876911953557,
+        "server_ms": 0.010739393400581321,
+        "user_bits": 608,
+        "server_bits": 704,
+        "total_bits": 1312,
+        "total_ms": 0.33112708459593704
+      },
+      {
+        "stage": "+ R1 forward secrecy",
+        "user_ops": "8Th + 2Tm + Tf",
+        "server_ops": "6Th + 2Tm",
+        "user_ms": 0.43757865120423955,
+        "server_ms": 0.12793035340946518,
+        "user_bits": 768,
+        "server_bits": 864,
+        "total_bits": 1632,
+        "total_ms": 0.5655090046137048
+      },
+      {
+        "stage": "+ R2 indexable login",
+        "user_ops": "9Th + 2Tm + Tf",
+        "server_ops": "7Th + 2Tm",
+        "user_ms": 0.43936855010433645,
+        "server_ms": 0.12972025230956205,
+        "user_bits": 928,
+        "server_bits": 864,
+        "total_bits": 1792,
+        "total_ms": 0.5690888024138985
+      },
+      {
+        "stage": "+ R3 mask coverage",
+        "user_ops": "10Th + 2Tm + Tf",
+        "server_ops": "8Th + 2Tm",
+        "user_ms": 0.44115844900443335,
+        "server_ms": 0.13151015120965895,
+        "user_bits": 928,
+        "server_bits": 864,
+        "total_bits": 1792,
+        "total_ms": 0.5726686002140923
+      }
+    ]
+  },
+  "measured": {
+    "published": {
+      "user_ms": 0.022690846666743408,
+      "server_ms": 0.031809256666690544,
+      "total_ms": 0.054500103333433955
+    },
+    "repaired": {
+      "user_ms": 0.139710286666741,
+      "server_ms": 0.1412475666667016,
+      "total_ms": 0.2809578533334426
+    },
+    "iterations": 300
+  },
+  "comparison": [
+    {
+      "scheme": "Patwe and Mane [48]",
+      "user_ms": 67.833,
+      "server_ms": 34.4148,
+      "total_ms": 102.2478,
+      "bits": 1504
+    },
+    {
+      "scheme": "Kim et al. [14]",
+      "user_ms": 62.493,
+      "server_ms": 56.7148,
+      "total_ms": 119.20779999999999,
+      "bits": 1600
+    },
+    {
+      "scheme": "Ryu et al. [12]",
+      "user_ms": 62.6018,
+      "server_ms": 60.6015,
+      "total_ms": 123.2033,
+      "bits": 1440
+    },
+    {
+      "scheme": "Li et al. [11]",
+      "user_ms": 109.233,
+      "server_ms": 93.1015,
+      "total_ms": 202.3345,
+      "bits": 2336
+    },
+    {
+      "scheme": "Son et al. [10]",
+      "user_ms": 62.4528,
+      "server_ms": 58.6148,
+      "total_ms": 121.0676,
+      "bits": 1856
+    },
+    {
+      "scheme": "Proposed, as published",
+      "user_ms": 21.0528,
+      "server_ms": 0.0222,
+      "total_ms": 21.075000000000003,
+      "bits": 1312
+    },
+    {
+      "scheme": "Proposed, repaired",
+      "user_ms": 52.266,
+      "server_ms": 24.229599999999998,
+      "total_ms": 76.4956,
+      "bits": 1792
+    }
+  ],
+  "margin_percent_vs_next_cheapest": 25.186067573092043,
+  "energy_and_memory": {
+    "energy": {
+      "E1": {
+        "published_mJ": 22.695,
+        "repaired_mJ": 56.342748,
+        "others_mJ": {
+          "Patwe and Mane [48]": 73.124,
+          "Kim et al. [14]": 67.367,
+          "Ryu et al. [12]": 67.485,
+          "Li et al. [11]": 117.753,
+          "Son et al. [10]": 67.324
+        }
+      },
+      "E2": {
+        "published_mJ": 11.937,
+        "repaired_mJ": 29.634821999999996,
+        "others_mJ": {
+          "Patwe and Mane [48]": 38.461,
+          "Kim et al. [14]": 35.434,
+          "Ryu et al. [12]": 35.495,
+          "Li et al. [11]": 61.935,
+          "Son et al. [10]": 35.411
+        }
+      },
+      "E3": {
+        "published_mJ": 33.684,
+        "repaired_mJ": 83.62559999999999,
+        "others_mJ": {
+          "Patwe and Mane [48]": 108.533,
+          "Kim et al. [14]": 99.989,
+          "Ryu et al. [12]": 100.163,
+          "Li et al. [11]": 174.773,
+          "Son et al. [10]": 99.924
+        }
+      }
+    },
+    "memory": {
+      "published": {
+        "user": 1344,
+        "server": 1088,
+        "blockchain": 576,
+        "total": 3008
+      },
+      "repaired": {
+        "user": 1472,
+        "server": 1600,
+        "blockchain": 576,
+        "total": 3648
+      }
+    }
+  },
+  "denial_of_service": [
+    {
+      "N": 1000,
+      "cost_ms": 7.4,
+      "requests_per_core_per_second": 135.13513513513513,
+      "kbps_to_saturate_one_core": 82.16216216216216,
+      "cores_at_1_mbps": 12.171052631578947
+    },
+    {
+      "N": 10000,
+      "cost_ms": 74.0,
+      "requests_per_core_per_second": 13.513513513513514,
+      "kbps_to_saturate_one_core": 8.216216216216218,
+      "cores_at_1_mbps": 121.71052631578947
+    }
+  ],
+  "measured_repair_cost_ms": 0.22645775000000862,
+  "projected_repair_cost_ms": 55.42059999999999,
+  "Tm_paper_user": 15.6,
+  "Tm_paper_server": 12.1,
+  "Tm_measured": 0.058595480004441924,
+  "communication_rank": 4
+}

@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FirstFrame · {{ profile|capitalize }}'s device</title>
+<style>
+  :root{
+    --bg:#0a0e16; --panel:#111827; --panel2:#0d1320; --line:#222c40; --ink:#e9edf5; --ink2:#98a3b9; --muted:#5b667e;
+    --b:#2ec4b6; --c:#4c8dff; --d:#a37bff; --ok:#35d49a; --bad:#ff5c6c; --gold:#ffcc4d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 50% -20%,#1a2340 0,transparent 60%),var(--bg);
+    color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+  .wrap{max-width:540px;margin:0 auto;padding:0 16px 40px}
+  .brandline{font-size:11.5px;color:var(--ink2);margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
+  .brandline b{background:linear-gradient(90deg,#8fd3ff,#c3a8ff);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:13px}
+  footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink2);text-align:center;line-height:1.7}
+  footer a{color:var(--c);text-decoration:none} footer a:hover{text-decoration:underline}
+  footer .paper{font-size:11px;color:var(--muted);margin-top:4px}
+  code,.mono{font-family:var(--mono)}
+  header{position:sticky;top:0;z-index:5;padding:14px 0 12px;background:rgba(10,14,22,.9);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);margin-bottom:14px}
+  .top{display:flex;align-items:center;gap:12px}
+  .me{width:48px;height:48px;border-radius:14px;background:#0b111d;border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;flex:none}
+  .me img{width:44px;margin-top:8px}
+  h1{font-size:17px;margin:0}
+  .sub{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)} .dot.off{background:var(--bad)}
+  .badge{margin-left:auto;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+  .badge.on{color:var(--ok);border-color:rgba(53,212,154,.5);background:rgba(53,212,154,.1)}
+  .stepper{display:flex;gap:6px;margin-top:12px}
+  .st{flex:1;text-align:center;font-size:11.5px;padding:6px 4px;border-radius:9px;border:1px solid var(--line);color:var(--muted);transition:.3s}
+  .st.done{color:var(--ok);border-color:rgba(53,212,154,.45)}
+  .st.now{color:#fff;border-color:var(--c);background:rgba(76,141,255,.16);box-shadow:0 0 16px rgba(76,141,255,.3)}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:11.5px;margin:0 0 12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.09em}
+  .card h2 span{color:var(--c)}
+  label{display:block;font-size:12px;color:var(--ink2);margin:10px 0 4px}
+  input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#0b111d;color:var(--ink);font-size:16px;font-family:inherit}
+  input:focus{outline:2px solid var(--c);outline-offset:-1px;border-color:transparent}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  button{width:100%;padding:13px 14px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--c),#6f7bff);color:#fff;
+    font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:14px;box-shadow:0 6px 22px rgba(76,141,255,.3)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--ink2);border:1px solid var(--line);box-shadow:none;font-weight:600}
+  .hint{font-size:12px;color:var(--ink2);margin-top:6px}
+  .av{display:flex;gap:14px;align-items:flex-start}
+  .avatar{width:118px;flex:none;background:#0b111d;border:1px solid var(--line);border-radius:14px;padding:6px}
+  .avatar img{display:block;width:100%}
+  .kv{font:11px var(--mono);display:grid;grid-template-columns:auto 1fr;gap:3px 10px;min-width:0}
+  .kv dt{color:var(--ink2)} .kv dd{margin:0;overflow-wrap:anywhere}
+  .scene{display:flex;gap:10px;flex-wrap:wrap}
+  .who{width:128px;text-align:center;border:1px solid var(--line);border-radius:14px;padding:6px;background:#0b111d}
+  .who img{width:100%;display:block}
+  .who .n{font:11px var(--mono);color:var(--ink2)}
+  .who button{margin-top:6px;padding:8px 4px;font-size:12.5px}
+  .empty{color:var(--ink2);font-size:13px;font-style:italic}
+  .status{font-size:13px;padding:10px 12px;border-radius:11px;background:#0b111d;border:1px solid var(--line);margin-bottom:12px}
+  .status.run{border-color:var(--c);color:#cfe0ff}
+  .status.ok{border-color:rgba(53,212,154,.5);color:var(--ok)} .status.bad{border-color:rgba(255,92,108,.55);color:var(--bad)}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+    animation:sp 0.8s linear infinite;vertical-align:-1px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #log{font:11.5px/1.55 var(--mono);max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;background:#0a0f19}
+  .ln{padding:1px 0;overflow-wrap:anywhere}
+  .ln.phase{color:var(--c);font-weight:700;margin-top:8px;text-transform:uppercase;font-size:10.5px;letter-spacing:.06em}
+  .ln.op{color:var(--ink2)} .ln.detail,.ln.result{color:var(--muted);padding-left:12px}
+  .ln.success{color:var(--ok);font-weight:700} .ln.error{color:var(--bad);font-weight:700} .ln.warn{color:var(--gold)}
+  /* camera */
+  .cam{position:relative;border-radius:14px;overflow:hidden;background:#000;margin-top:12px;aspect-ratio:4/3;border:1px solid var(--line)}
+  .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .cam .st{position:absolute;left:10px;bottom:10px;right:10px;text-align:center;font-size:12.5px;font-weight:700;padding:6px 10px;
+    border-radius:999px;background:rgba(10,14,22,.75);color:var(--ink2);border:1px solid var(--line)}
+  .cam .st.ok{color:var(--ok);border-color:rgba(53,212,154,.6)} .cam .st.bad{color:var(--gold);border-color:rgba(255,204,77,.5)}
+  .cam .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s}
+  /* local storage */
+  .st-path{font:11px var(--mono);color:var(--muted);margin-bottom:10px;overflow-wrap:anywhere}
+  .sto{width:100%;border-collapse:collapse;font-size:12px}
+  .sto td{padding:6px 8px 6px 0;border-bottom:1px solid rgba(34,44,64,.7);vertical-align:top}
+  .sto tr:last-child td{border-bottom:0}
+  .sto .k{font:600 11.5px var(--mono);color:var(--c);white-space:nowrap}
+  .sto .d{color:var(--ink2);font-size:11.5px}
+  .sto .v{font:11px var(--mono);color:var(--ink);overflow-wrap:anywhere;cursor:pointer}
+  .sto .v.open{color:var(--gold)}
+  .sto .sz{font:10.5px var(--mono);color:var(--muted);white-space:nowrap;text-align:right}
+  .sto .tag{display:inline-block;font:700 9.5px ui-sans-serif,system-ui;letter-spacing:.05em;padding:1px 6px;border-radius:5px;margin-left:6px}
+  .tag.pub{color:var(--ink2);border:1px solid var(--line)} .tag.mask{color:var(--gold);border:1px solid rgba(255,204,77,.45)}
+  .tag.enc{color:var(--ok);border:1px solid rgba(53,212,154,.45)} .tag.sim{color:var(--muted);border:1px dashed var(--line)}
+  .why{font-size:12px;color:var(--ink2);margin-top:12px;line-height:1.55}
+  .why b{color:var(--ink)}
+  pre.raw{font:11px/1.5 var(--mono);background:#0a0f19;border:1px solid var(--line);border-radius:10px;padding:10px;
+    max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0 0}
+  /* network traffic */
+  .never{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--ink2);margin-bottom:12px}
+  .never code{font-size:11px;padding:2px 8px;border-radius:6px;color:var(--ok);background:rgba(53,212,154,.1);
+    border:1px solid rgba(53,212,154,.35)}
+  #wire{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+  .w{border:1px solid var(--line);border-left:3px solid var(--wc);border-radius:11px;padding:8px 10px;background:#0b111d;
+    animation:pop .35s both}
+  .w.out{--wc:var(--c)} .w.in{--wc:var(--ok)} .w.bad{--wc:var(--bad)}
+  .w .wh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .w .dir{font:700 10.5px var(--mono);letter-spacing:.04em;color:var(--wc);white-space:nowrap}
+  .w .ttl{font-weight:700;font-size:13px}
+  .w .meta{margin-left:auto;font:10.5px var(--mono);color:var(--muted);white-space:nowrap}
+  .w .fs{display:grid;grid-template-columns:auto auto 1fr;gap:1px 10px;margin-top:6px;font:11px var(--mono)}
+  .w .fs .k{color:var(--wc)} .w .fs .v{color:var(--ink);overflow-wrap:anywhere} .w .fs .d{color:var(--muted);font-family:inherit}
+  .w .wn{font-size:11.5px;color:var(--ink2);margin-top:4px}
+  .w.bad .wn{color:var(--bad);font-weight:600}
+  /* result overlay */
+  #ovl{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,7,12,.78);backdrop-filter:blur(6px);z-index:20;padding:16px}
+  #ovl.show{display:grid}
+  .res{width:min(420px,100%);border-radius:24px;padding:26px 22px;text-align:center;background:linear-gradient(180deg,#121a2b,#0c111c);
+    border:1px solid var(--line);animation:pop .45s both}
+  .res.good{border-color:rgba(53,212,154,.6);box-shadow:0 0 60px rgba(53,212,154,.25)}
+  .res.gold{border-color:rgba(255,204,77,.6);box-shadow:0 0 60px rgba(255,204,77,.25)}
+  .res.bad{border-color:rgba(255,92,108,.7);box-shadow:0 0 60px rgba(255,92,108,.3);animation:pop .45s both,shake .5s .45s}
+  .res .ic{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:42px}
+  .res.good .ic{background:rgba(53,212,154,.14);color:var(--ok)} .res.gold .ic{background:rgba(255,204,77,.14);color:var(--gold)}
+  .res.bad .ic{background:rgba(255,92,108,.14);color:var(--bad)}
+  .res .t{font-size:22px;font-weight:800} .res.good .t{color:var(--ok)} .res.gold .t{color:var(--gold)} .res.bad .t{color:var(--bad)}
+  .res .s{color:var(--ink2);font-size:14px;margin-top:6px}
+  .res .fp{font:12px var(--mono);margin-top:12px;color:var(--gold);background:rgba(255,204,77,.1);border-radius:8px;padding:6px}
+  @keyframes pop{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+  @keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brandline"><b>FirstFrame</b><span>IT-429 Number Theory and Cryptography · Course Project</span></div>
+  <div class="top">
+    <div class="me" id="meic"><b>{{ profile[0]|upper }}</b></div>
+    <div><h1>{{ profile|capitalize }}'s device</h1>
+      <div class="sub"><span class="dot" id="netdot"></span><span id="netmsg">checking…</span></div></div>
+    <span class="badge" id="hdrbadge">not registered</span>
+  </div>
+  <div class="stepper"><div class="st" id="st1">① Register</div><div class="st" id="st2">② Login</div><div class="st" id="st3">③ Authenticate</div></div>
+</header>
+
+<section class="card" id="c-register" hidden>
+  <h2><span>Step 1</span> · Registration</h2>
+  <div class="av">
+    <div class="avatar"><img id="reg-preview" alt="avatar preview"></div>
+    <div style="min-width:0;flex:1">
+      <label for="r-avatar">Avatar name</label>
+      <input id="r-avatar" autocomplete="off">
+      <label for="r-seed">Avatar look <span style="color:var(--muted)">(Shuffle for a new one)</span></label>
+      <div class="row"><input id="r-seed" type="number" inputmode="numeric">
+        <button class="ghost" style="margin-top:0;flex:0 0 auto;width:auto;padding:10px 14px" id="r-shuffle">Shuffle</button></div>
+    </div>
+  </div>
+  <label for="r-id">Username</label><input id="r-id" autocomplete="off">
+  <label for="r-pw">Password</label><input id="r-pw" autocomplete="off">
+  <div class="bio-sim"><label for="r-bio">Biometric <span style="color:var(--muted)">(simulated — a seed stands for your face)</span></label><input id="r-bio" type="number" inputmode="numeric"></div>
+  <div class="cam-slot" data-card="register"></div>
+  <div class="hint" id="r-hint">Fields are prefilled for the demo. Your password, biometric and private key never leave this device.</div>
+  <button id="r-go">Register with the scenario server</button>
+</section>
+
+<section class="card" id="c-login" hidden>
+  <h2><span>Step 2</span> · Login</h2>
+  <div class="av">
+    <div class="avatar"><img id="login-avatar" alt="your avatar"></div>
+    <dl class="kv" id="login-stored"></dl>
+  </div>
+  <label for="l-id">Username</label><input id="l-id" autocomplete="off">
+  <label for="l-pw">Password</label><input id="l-pw" autocomplete="off">
+  <div class="bio-sim"><label for="l-bio">Biometric <span style="color:var(--muted)">(blank = your enrolled face; another seed = a different person)</span></label>
+  <input id="l-bio" type="number" inputmode="numeric" placeholder="your face"></div>
+  <div class="cam-slot" data-card="login"></div>
+  <div class="hint" id="l-hint">Try a wrong password or a different biometric: the device rejects it locally, before anything is transmitted.</div>
+  <button id="l-go">Log in</button>
+</section>
+
+<section class="card" id="c-scene" hidden>
+  <h2><span>Step 3</span> · Avatar authentication</h2>
+  <div class="status" id="istatus"></div>
+  <div class="scene" id="scene-list"></div>
+  <div class="hint">Your avatar is in the scene and responds to authentication requests automatically. Tap <b>Authenticate</b> to verify another avatar.</div>
+  <button class="ghost" id="s-logout">Log out</button>
+</section>
+
+<section class="card" id="c-store" hidden>
+  <h2>Local storage · what this device keeps on disk</h2>
+  <div class="st-path" id="st-path"></div>
+  <table class="sto" id="st-table"></table>
+  <div class="why">Not stored anywhere: your <b>username</b>, <b>password</b>, <b>biometric</b> and <b>biometric key r_i</b>.
+    Without them the masked values cannot be unmasked and the private key cannot be decrypted — a stolen copy of this
+    file is not enough to log in.</div>
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--ink2)">Raw file contents (JSON)</summary>
+    <pre class="raw" id="st-raw"></pre></details>
+</section>
+
+<section class="card" id="c-wire">
+  <h2>Network traffic · what this device sends and receives</h2>
+  <div class="never">Never leaves this device:
+    <code>Password</code><code>Biometric</code><code>Biometric key r_i</code><code>Private key sk_i</code><code>Face images</code></div>
+  <div id="wire"><div class="empty">No messages yet — register to see the first ones.</div></div>
+</section>
+
+<section class="card">
+  <details><summary style="cursor:pointer;color:var(--ink2);font-size:12px;text-transform:uppercase;letter-spacing:.09em;font-weight:700">
+    Technical log · every calculation done on this device</summary>
+  <div id="log" style="margin-top:10px"><div class="empty">Nothing yet.</div></div></details>
+</section>
+
+<footer>
+  <div>© 2026 <b>FirstFrame</b> · IT-429 Number Theory and Cryptography · Course Project</div>
+  <div>Developers: Aryan Deshmukh <a href="https://github.com/MappleLeafed" target="_blank" rel="noopener">@MappleLeafed</a> · Utkarsh Shukla <a href="https://github.com/Shukla070" target="_blank" rel="noopener">@Shukla070</a> · Aaryan Reddy <a href="https://github.com/lichtbach7" target="_blank" rel="noopener">@lichtbach7</a></div>
+  <div class="paper">Implements Chen et al., “Privacy-Preserving Avatar Authentication in the Metaverse via First-Image Commitments”, IEEE IoT Journal, 2026</div>
+</footer>
+</div>
+
+<div id="ovl"></div>
+<div class="cam" id="cam" hidden>
+  <video id="cam-video" autoplay playsinline muted></video>
+  <canvas id="cam-box"></canvas>
+  <div class="flash" id="cam-flash"></div>
+  <div class="st" id="cam-status">Starting camera…</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+const shortHex = (h, n) => h && h.length > n * 2 ? h.slice(0, n) + '…' + h.slice(-4) : (h || '—');
+let STATE = null, prefilled = false, lastOutcome = null, meSet = false;
+
+function overlay(kind, icon, title, sub, fp, ms){
+  const o = $('#ovl');
+  o.innerHTML = `<div class="res ${kind}"><div class="ic">${icon}</div><div class="t">${esc(title)}</div>
+    <div class="s">${esc(sub || '')}</div>${fp ? `<div class="fp">${fp}</div>` : ''}</div>`;
+  o.classList.add('show');
+  clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove('show'), ms || 4500);
+}
+$('#ovl').onclick = () => $('#ovl').classList.remove('show');
+
+const REASONS = [
+  [/Timestamp expired|not fresh/i, 'timestamp expired'],
+  [/Integrity Check/i, 'Local credential check failed'],
+  [/Fuzzy Extractor/i, 'Biometric mismatch'],
+  [/No face found/i, 'No face found — look at the camera'],
+  [/MS[56] mismatch/i, 'proof invalid — not the registered avatar'],
+  [/Timed out/i, 'no response (timeout)'],
+  [/already registered/i, 'avatar already registered'],
+  [/not visible in the scene/i, 'that avatar is not in the scene'],
+];
+function plainReason(t){
+  t = String(t || 'failed').replace('Avatar authentication failed: ', '');
+  for (const [re, txt] of REASONS) if (re.test(t)) return txt;
+  return t;
+}
+
+/* ================= local storage ================= */
+const STORED = {   // field -> [kind, description]
+  HID_i: ['pub', 'Pseudonym h(ID ‖ r ‖ x1) — the same value is on the blockchain'],
+  sigma_i: ['pub', 'Fuzzy-extractor helper data — public, reveals nothing about r_i on its own'],
+  avt_i: ['pub', 'Avatar ID'],
+  HRID_i: ['mask', 'Server-side identifier RID_i, masked with h(ID ‖ PW ‖ r_i)'],
+  HD1: ['mask', 'Login secret D1, masked with h(ID ‖ PW ‖ r_i)'],
+  UG_i: ['mask', 'Integrity check value h(RID ‖ D1 ‖ PW ‖ r_i ‖ avt) — verifies password + biometric locally'],
+  enc_sk_i: ['enc', 'Private key sk_i, AES-GCM encrypted under a key derived from (ID, PW, r_i)'],
+  avatar: ['pub', 'Avatar design parameters — public, rendered to everyone in the scene'],
+  bio_mode: ['pub', 'Which biometric was enrolled: camera (real face) or sim'],
+  _sim_embedding_seed: ['sim', 'Simulation only: seed of the simulated face (not part of the scheme)'],
+};
+const KIND = {pub: 'public', mask: 'masked', enc: 'encrypted', sim: 'simulation'};
+let storeSig = null;
+function valueOf(v){ return typeof v === 'object' ? JSON.stringify(v) : String(v); }
+function sizeOf(k, v){
+  const t = valueOf(v);
+  return /^[0-9a-f]+$/.test(t) && t.length > 16 ? bytes(t.length / 2) : bytes(t.length);
+}
+async function refreshStorage(){
+  try {
+    const d = await (await fetch('/api/storage')).json();
+    const sig = JSON.stringify(d.record);
+    if (!d.record){ $('#c-store').hidden = true; storeSig = null; return; }
+    $('#c-store').hidden = false;
+    $('#st-path').textContent = `${d.path} · ${bytes(d.bytes)}`;
+    if (sig === storeSig) return;
+    storeSig = sig;
+    const order = [...Object.keys(STORED).filter(k => k in d.record), ...Object.keys(d.record).filter(k => !(k in STORED))];
+    $('#st-table').innerHTML = order.map(k => [k, d.record[k]]).map(([k, v]) => {
+      const [kind, desc] = STORED[k] || ['pub', ''];
+      const full = valueOf(v), short = full.length > 26 ? full.slice(0, 22) + '…' : full;
+      return `<tr><td class="k">${esc(k)}<span class="tag ${kind}">${KIND[kind]}</span></td>
+        <td><div class="d">${esc(desc)}</div><div class="v" title="click to show the full value" data-full="${esc(full)}" data-short="${esc(short)}">${esc(short)}</div></td>
+        <td class="sz">${sizeOf(k, v)}</td></tr>`;
+    }).join('');
+    document.querySelectorAll('#st-table .v').forEach(el => el.onclick = () => {
+      const open = el.classList.toggle('open');
+      el.textContent = open ? el.dataset.full : el.dataset.short;
+    });
+    $('#st-raw').textContent = JSON.stringify(d.record, null, 2);
+  } catch (e){}
+}
+setInterval(refreshStorage, 3000);
+
+/* ================= network traffic ================= */
+const FIELD = {
+  HID_i: 'pseudonym', HID_j: 'pseudonym', PK_i: 'public key', PK: 'public key', HID: 'pseudonym',
+  avt_i: 'avatar ID', avt_j: 'avatar ID', avatar: 'avatar design (for the first image)',
+  K: 'RID_i + D1, encrypted with this device\'s public key',
+  MS1: 'avatar ID + nonce, masked', MS2: 'authentication hash', T1: 'timestamp',
+  MS3: 'server nonce, masked', MS4: 'server authentication hash', T2: 'timestamp',
+  T: 'timestamp', tag: 'session authentication tag', D3: 'commitment + nonce, encrypted', D4: 'commitment + nonce, encrypted',
+  Img_i: 'captured appearance', Img_j: 'captured appearance',
+  D5: 'key-exchange share (EC point)', D7: 'key-exchange share (EC point)',
+  MS5: 'authentication proof hash', MS6: 'authentication proof hash', T4: 'timestamp', T5: 'timestamp',
+};
+let lastWire = 0;
+const bytes = n => n >= 1024 ? (n / 1024).toFixed(1) + ' KB' : n + ' B';
+function wireEntry(e){
+  const sent = e.dir === 'out';
+  const dir = sent ? `↑ SENT → ${esc(e.peer)}` : `↓ RECEIVED ← ${esc(e.peer)}`;
+  const clock = new Date(e.at * 1000).toLocaleTimeString('en-GB', {hour12: false}) + '.' + String(Math.floor(e.at * 1000) % 1000).padStart(3, '0');
+  const fields = e.fields.length ? `<div class="fs">${e.fields.map(f =>
+    `<span class="k">${esc(f.name)}</span><span class="v">${esc(f.v)} <span class="d">(${bytes(f.size)})</span></span><span class="d">${esc(FIELD[f.name] || '')}</span>`).join('')}</div>` : '';
+  return `<div class="w ${sent ? 'out' : 'in'} ${e.ok ? '' : 'bad'}">
+    <div class="wh"><span class="dir">${dir}</span><span class="ttl">${esc(e.title)}</span><span class="meta">${clock} · ${bytes(e.size)}</span></div>
+    ${fields}${e.note ? `<div class="wn">${e.ok ? '' : '✖ '}${esc(e.note)}</div>` : ''}</div>`;
+}
+async function refreshWire(){
+  try {
+    const list = await (await fetch('/api/wire?after=' + lastWire)).json();
+    if (!list.length) return;
+    const box = $('#wire');
+    if (!lastWire) box.innerHTML = '';
+    const nearBottom = box.scrollTop + box.clientHeight > box.scrollHeight - 60;
+    box.insertAdjacentHTML('beforeend', list.map(wireEntry).join(''));
+    lastWire = list[list.length - 1].id;
+    if (nearBottom || list.length > 3) box.scrollTop = box.scrollHeight;
+  } catch (e){}
+}
+setInterval(refreshWire, 800);
+refreshWire();
+refreshStorage();
+
+function renderLog(events){
+  const box = $('#log');
+  if (!events || !events.length){ box.innerHTML = '<div class="empty">Nothing yet.</div>'; return; }
+  box.innerHTML = events.map(e => `<div class="ln ${e.level}">${esc(e.text)}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+async function refreshLog(){ try { renderLog(await (await fetch('/api/trace')).json()); } catch (e){} }
+
+const STORED_NAMES = {HID_i: 'Pseudonym', sigma_i: 'Helper data', avt_i: 'Avatar',
+  HRID_i: 'Masked server ID', HD1: 'Masked login secret', UG_i: 'Integrity check value'};
+function storedList(stored){
+  if (!stored) return '';
+  return '<dt style="grid-column:1/-1;color:var(--ink);font-family:ui-sans-serif,system-ui;margin-bottom:2px">Stored on this device (masked with your password and biometric key)</dt>' +
+    ['HID_i', 'sigma_i', 'avt_i', 'HRID_i', 'HD1', 'UG_i']
+    .map(k => `<dt title="${k}">${STORED_NAMES[k]}</dt><dd>${esc(k === 'avt_i' ? stored[k] : shortHex(stored[k], 6))}</dd>`).join('');
+}
+
+/* ================= real camera (device started with --bio camera) ================= */
+let camOn = false, camStarting = false, checking = false;
+const camMode = () => STATE && STATE.bio_mode === 'camera';
+function camStatus(cls, text){ const e = $('#cam-status'); e.className = 'st ' + cls; e.textContent = text; }
+async function startCamera(){
+  if (camOn || camStarting) return;
+  camStarting = true;
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      throw new Error('This page must be opened as http://127.0.0.1 (browsers only allow the camera on localhost or https)');
+    const stream = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480, facingMode: 'user'}, audio: false});
+    $('#cam-video').srcObject = stream; camOn = true;
+  } catch (e){ camStatus('bad', 'Camera unavailable: ' + (e.message || e)); }
+  camStarting = false;
+}
+function grab(width, quality){
+  const v = $('#cam-video');
+  if (!v.videoWidth) return null;
+  const c = document.createElement('canvas');
+  c.width = width; c.height = Math.round(width * v.videoHeight / v.videoWidth);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', quality);
+}
+async function captureFrames(n){
+  const frames = [];
+  for (let i = 0; i < n; i++){
+    const f = grab(640, 0.9); if (f) frames.push(f);
+    const fl = $('#cam-flash'); fl.style.opacity = .35; setTimeout(() => fl.style.opacity = 0, 120);
+    await new Promise(r => setTimeout(r, 180));
+  }
+  return frames;
+}
+async function faceCheck(){
+  if (checking || !camOn || $('#cam').hidden) return;
+  if (!STATE.camera_ready){ camStatus('', STATE.camera_error ? 'Face models failed: ' + STATE.camera_error : 'Loading face models… (first time takes a moment)'); return; }
+  checking = true;
+  try {
+    const frame = grab(320, 0.7);
+    if (frame){
+      const r = await (await fetch('/api/face/check', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({frames: [frame]})})).json();
+      const cv = $('#cam-box'), v = $('#cam-video'), ctx = cv.getContext('2d');
+      cv.width = v.clientWidth; cv.height = v.clientHeight; ctx.clearRect(0, 0, cv.width, cv.height);
+      if (r.ok){
+        const sx = cv.width / r.size[0], sy = cv.height / r.size[1], [x, y, w, h] = r.box;
+        ctx.strokeStyle = '#35d49a'; ctx.lineWidth = 3; ctx.shadowColor = '#35d49a'; ctx.shadowBlur = 12;
+        ctx.strokeRect(x * sx, y * sy, w * sx, h * sy);
+        camStatus('ok', '✓ Face found — ready');
+      } else camStatus('bad', 'No face — look at the camera, face well lit');
+    }
+  } catch (e){}
+  checking = false;
+}
+function placeCamera(s){
+  const cam = $('#cam');
+  document.querySelectorAll('.bio-sim').forEach(n => n.hidden = camMode());
+  if (!camMode()){ cam.hidden = true; return; }
+  const card = !s.registered ? 'register' : (!s.logged_in ? 'login' : null);
+  if (!card){ cam.hidden = true; return; }
+  const slot = document.querySelector(`.cam-slot[data-card="${card}"]`);
+  if (cam.parentElement !== slot) slot.appendChild(cam);
+  cam.hidden = false;
+  $('#r-hint').textContent = 'Look at the camera: 5 frames are captured and converted into a biometric key on this device. Images are never transmitted.';
+  $('#l-hint').textContent = 'Look at the camera to log in. A different person, or a wrong password, is rejected locally before anything is transmitted.';
+  startCamera();
+}
+setInterval(faceCheck, 700);
+
+function prefill(d){
+  if (prefilled || !d) return;
+  prefilled = true;
+  $('#r-avatar').value = d.avatar; $('#r-seed').value = d.avatar_seed; $('#r-id').value = d.id;
+  $('#r-pw').value = d.pw; $('#r-bio').value = d.bio_seed;
+  $('#l-id').value = d.id; $('#l-pw').value = d.pw;
+  updatePreview();
+}
+
+function statusLine(it, s){
+  if (it && it.status === 'running')
+    return ['run', `<span class="spin"></span>${it.role === 'listen' ? 'Answering ' + esc(it.peer || 'a request') + '…' : 'Authenticating ' + esc(it.peer) + '…'}`];
+  if (it && it.status === 'success')
+    return ['ok', `✔ Mutually authenticated with ${esc(it.peer || '?')} · session key <code>${esc(it.fp)}</code>`];
+  if (it && it.status === 'failed')
+    return ['bad', `✖ ${esc(plainReason(it.error))}`];
+  return ['', s.listening ? '● In the scene — listening for authentication requests' : 'Not in the scene'];
+}
+
+function paint(s){
+  STATE = s;
+  prefill(s.defaults);
+  placeCamera(s);
+  $('#c-register').hidden = s.registered;
+  $('#c-login').hidden = !s.registered || s.logged_in;
+  $('#c-scene').hidden = !s.logged_in;
+  const b = $('#hdrbadge');
+  b.textContent = s.logged_in ? (s.listening ? 'signed in · in scene' : 'signed in') : s.registered ? 'registered' : 'not registered';
+  b.className = 'badge' + (s.logged_in ? ' on' : '');
+  const step = !s.registered ? 1 : !s.logged_in ? 2 : 3;
+  [1, 2, 3].forEach(i => $('#st' + i).className = 'st' + (i < step ? ' done' : i === step ? ' now' : ''));
+  if (s.registered && !meSet){
+    meSet = true;
+    $('#meic').innerHTML = '<img src="/api/avatar.svg?uid=hd&label=" alt="">';
+    $('#login-avatar').src = '/api/avatar.svg?uid=me';
+  }
+  if (s.registered) $('#login-stored').innerHTML = storedList(s.stored);
+  if (s.logged_in){
+    const [cls, html] = statusLine(s.interact, s);
+    $('#istatus').className = 'status ' + cls; $('#istatus').innerHTML = html;
+  }
+  // Announce each finished authentication once, whichever side started it
+  const it = s.interact;
+  const key = it && it.n ? it.n : 0;
+  if (lastOutcome === null) lastOutcome = key;          // first paint: don't replay old results
+  else if (key > lastOutcome){
+    lastOutcome = key;
+    if (it.status === 'success') overlay('gold', '🔑', 'Mutually authenticated',
+      `You and ${it.peer} each proved your appearance matches your first-image commitment. Session key established.`, 'key fingerprint ' + esc(it.fp), 5000);
+    else overlay('bad', '⛔', 'Impersonation detected', plainReason(it.error), null, 7000);
+    refreshLog();
+  }
+}
+
+function renderScene(avatars, me, busy){
+  const others = Object.keys(avatars || {}).filter(a => a !== me).sort();
+  const list = $('#scene-list');
+  if (!others.length){ list.innerHTML = '<div class="empty">Nobody else is in the scene yet — log in on another device.</div>'; return; }
+  const sig = others.join('|') + busy + others.map(a => JSON.stringify(avatars[a]).length).join(',');
+  if (list.dataset.sig === sig) return;
+  list.dataset.sig = sig;
+  list.innerHTML = others.map(a => `<div class="who">
+      <img src="/api/avatar.svg?avt=${encodeURIComponent(a)}&uid=o${esc(a)}&label=&_=${Date.now()}" alt="${esc(a)}">
+      <div class="n">${esc(a)}</div><button data-peer="${esc(a)}" ${busy ? 'disabled' : ''}>Authenticate</button></div>`).join('');
+  list.querySelectorAll('button[data-peer]').forEach(b => b.onclick = () => startInteract(b.dataset.peer));
+}
+
+async function getState(){
+  const s = await (await fetch('/api/state')).json();
+  paint(s);
+  if (s.logged_in){
+    try { const sc = await (await fetch('/api/scene')).json(); renderScene(sc.avatars, s.avt_i, s.busy); } catch (e){}
+  }
+  return s;
+}
+async function post(url, body){
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+  return {ok: r.ok, data: await r.json().catch(() => ({}))};
+}
+async function startInteract(peer){
+  const {ok, data} = await post('/api/interact', {mode: 'peer', peer});
+  if (!ok){ overlay('bad', '!', 'Could not start', data.error); return; }
+  getState();
+}
+
+function updatePreview(){
+  const v = $('#r-seed').value;
+  $('#reg-preview').src = '/api/avatar.svg?uid=p&label=&seed=' + (v === '' ? 1 : parseInt(v, 10));
+}
+$('#r-shuffle').onclick = () => { $('#r-seed').value = Math.floor(Math.random() * 90000) + 1000; updatePreview(); };
+$('#r-seed').oninput = updatePreview;
+
+$('#r-go').onclick = async () => {
+  const btn = $('#r-go'); btn.disabled = true;
+  let frames;
+  if (camMode()){ btn.textContent = 'Taking 5 photos — look at the camera…'; frames = await captureFrames(5); }
+  btn.textContent = 'Registering…';
+  const {data} = await post('/api/register', {id: $('#r-id').value.trim(), pw: $('#r-pw').value,
+    avatar: $('#r-avatar').value.trim(), avatar_seed: $('#r-seed').value, bio_seed: $('#r-bio').value || 42, frames});
+  btn.disabled = false; btn.textContent = 'Register with the scenario server';
+  renderLog(data.trace);
+  refreshStorage();
+  if (data.ok) overlay('good', '✔', 'Registered', 'The server captured your avatar and stored its first-image commitment.');
+  else overlay('bad', '✖', 'Registration rejected', plainReason(data.error || (data.trace || []).filter(e => e.level === 'error').map(e => e.text).pop()));
+  getState();
+};
+$('#l-go').onclick = async () => {
+  const btn = $('#l-go'); btn.disabled = true;
+  let frames;
+  if (camMode()){ btn.textContent = 'Scanning your face…'; frames = await captureFrames(3); }
+  btn.textContent = 'Authenticating…';
+  const {data} = await post('/api/login', {id: $('#l-id').value.trim(), pw: $('#l-pw').value, bio_seed: $('#l-bio').value, frames});
+  btn.disabled = false; btn.textContent = 'Log in';
+  renderLog(data.trace);
+  const err = (data.trace || []).filter(e => e.level === 'error').map(e => e.text).pop() || '';
+  if (data.ok) overlay('good', '✔', 'Logged in', 'Mutual authentication with the server complete; session key established. Your avatar is now in the scene.');
+  else if (/Integrity|Fuzzy|No face/.test(err)) overlay('bad', '🛡', 'Rejected locally', plainReason(err) + ' — nothing was transmitted.');
+  else if (data.error) overlay('bad', '✖', 'Login failed', plainReason(data.error));
+  else overlay('bad', '✖', 'Login failed', plainReason(err));
+  $('#l-pw').value = STATE && STATE.defaults ? STATE.defaults.pw : ''; $('#l-bio').value = '';
+  getState();
+};
+$('#s-logout').onclick = async () => { await post('/api/logout'); renderLog([]); getState(); };
+
+async function health(){
+  try {
+    const h = await (await fetch('/api/health')).json();
+    $('#netdot').className = 'dot ' + (h.ok ? 'on' : 'off');
+    $('#netmsg').textContent = h.ok ? 'server {{ server }}' : h.detail;
+  } catch (e){ $('#netdot').className = 'dot off'; $('#netmsg').textContent = 'device agent unreachable'; }
+}
+health(); getState();
+refreshLog();
+setInterval(health, 5000);
+setInterval(() => { getState(); }, 1200);
+setInterval(() => { if (STATE && STATE.interact && STATE.interact.status === 'running') refreshLog(); }, 800);
+</script>
+</body>
+</html>

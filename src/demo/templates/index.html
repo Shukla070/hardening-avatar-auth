@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FirstFrame · Live Console</title>
+<style>
+  :root{
+    --bg:#0a0e16; --panel:#111827; --panel2:#0d1320; --line:#222c40; --ink:#e9edf5; --ink2:#98a3b9; --muted:#5b667e;
+    --b:#2ec4b6;  /* IV-B registration */
+    --c:#4c8dff;  /* IV-C login */
+    --d:#a37bff;  /* IV-D avatar auth */
+    --v:#ff5c6c;  /* V attacks */
+    --ok:#35d49a; --bad:#ff5c6c; --gold:#ffcc4d;
+    --lane:rgba(152,163,185,.16);
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#15203a 0,transparent 60%),var(--bg);
+    color:var(--ink);font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",sans-serif;overflow:hidden}
+  button{font:inherit;cursor:pointer}
+  code,.mono{font-family:var(--mono)}
+
+  /* ---------- header ---------- */
+  header{height:64px;display:flex;align-items:center;gap:18px;padding:0 20px;border-bottom:1px solid var(--line);
+    background:rgba(10,14,22,.85);backdrop-filter:blur(8px)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand .mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:conic-gradient(from 200deg,var(--b),var(--c),var(--d),var(--b));box-shadow:0 0 22px rgba(76,141,255,.45)}
+  .brand h1{font-size:15px;margin:0;letter-spacing:.01em;white-space:nowrap}
+  .brand .sub{font-size:11.5px;color:var(--ink2);white-space:nowrap}
+  .steps{display:flex;gap:6px;margin-left:auto;flex-wrap:nowrap}
+  .chip{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);
+    color:var(--muted);font-size:12px;white-space:nowrap;transition:.3s}
+  .chip .n{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;
+    border:1px solid currentColor}
+  .chip.done{color:var(--ink2);border-color:#2b3650}
+  .chip.done .n{background:currentColor;color:var(--bg)}
+  .chip.now{color:var(--phc);border-color:var(--phc);box-shadow:0 0 0 3px color-mix(in srgb,var(--phc) 18%,transparent),
+    0 0 18px color-mix(in srgb,var(--phc) 35%,transparent)}
+  .hbtn{padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:12.5px}
+  .hbtn:hover{border-color:var(--c)}
+  .hbtn.on{background:var(--c);border-color:var(--c);color:#fff}
+  .conn{font-size:11.5px;color:var(--ink2);display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)} .dot.off{background:var(--bad)}
+
+  /* ---------- presenter bar ---------- */
+  #presenter{display:none;align-items:center;gap:16px;padding:10px 20px;border-bottom:1px solid var(--line);
+    background:linear-gradient(90deg,rgba(76,141,255,.14),rgba(163,123,255,.10));min-height:64px}
+  #presenter.show{display:flex}
+  #presenter .num{font:700 12px var(--mono);color:var(--c);white-space:nowrap}
+  #presenter .txt{flex:1;min-width:0}
+  #presenter .t1{font-weight:700;font-size:15px}
+  #presenter .t2{color:var(--ink2);font-size:13px}
+  #presenter .pdots{display:flex;gap:5px}
+  #presenter .pdots i{width:7px;height:7px;border-radius:50%;background:#2b3650;display:block}
+  #presenter .pdots i.d{background:var(--ok)} #presenter .pdots i.c{background:var(--c);box-shadow:0 0 8px var(--c)}
+  .tick{color:var(--ok);font-weight:700;opacity:0;transition:.3s}
+  .tick.show{opacity:1}
+
+  /* ---------- layout ---------- */
+  main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:14px 14px 14px 20px;
+    height:calc(100% - 64px - 30px)}
+  body.presenting main{height:calc(100% - 128px - 30px)}
+  .brand h1 .nm{background:linear-gradient(90deg,#8fd3ff,#c3a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand h1 small{font-weight:500;color:var(--ink2);font-size:12.5px;margin-left:6px}
+  footer{position:fixed;left:0;right:0;bottom:0;height:30px;display:flex;align-items:center;justify-content:center;gap:10px;
+    padding:0 16px;font-size:11.5px;color:var(--ink2);border-top:1px solid var(--line);background:rgba(10,14,22,.92);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  footer a{color:var(--c);text-decoration:none} footer a:hover{text-decoration:underline}
+  footer .sep{color:var(--muted)}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;min-height:0}
+  .ptitle{display:flex;align-items:center;gap:10px;padding:12px 16px 0;font-size:11px;color:var(--ink2);
+    text-transform:uppercase;letter-spacing:.09em;font-weight:700}
+  .ptitle .sp{flex:1}
+  .hl{animation:hl 1.6s ease-in-out infinite;border-color:var(--c)!important}
+  @keyframes hl{50%{box-shadow:0 0 0 4px rgba(76,141,255,.35),0 0 26px rgba(76,141,255,.35)}}
+
+  /* ---------- stage (sequence diagram) ---------- */
+  #stage{display:flex;flex-direction:column;overflow:hidden}
+  .lanes{display:grid;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+  .lanehd{display:flex;flex-direction:column;align-items:center;gap:4px;transition:.25s}
+  .lanehd .ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:#0b111d;
+    border:1px solid var(--line);overflow:hidden;transition:.25s}
+  .lanehd .ic img{width:48px;height:auto;margin-top:6px}
+  .lanehd .ic svg{width:26px;height:26px}
+  .lanehd .nm{font-size:12px;font-weight:700;white-space:nowrap}
+  .lanehd .rl{font-size:10.5px;color:var(--ink2);white-space:nowrap}
+  .lanehd.act .ic{border-color:var(--lc,var(--c));box-shadow:0 0 0 3px color-mix(in srgb,var(--lc,var(--c)) 25%,transparent),0 0 24px var(--lc,var(--c))}
+  .lanehd.dim{opacity:.35}
+  #flow{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 16px 24px;scroll-behavior:smooth;position:relative}
+  #flow::-webkit-scrollbar{width:8px} #flow::-webkit-scrollbar-thumb{background:#243049;border-radius:8px}
+  .row{position:relative;background-image:var(--lanes-bg)}
+  .row.msg{height:84px} .row.note{height:40px} .row.band{height:44px} .row.big{height:64px}
+  .row.scene{height:28px}
+  .band .bl{position:absolute;left:0;right:0;top:12px;display:flex;align-items:center;gap:10px;
+    font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--phc)}
+  .band .bl:before,.band .bl:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--phc),transparent);opacity:.6}
+  .band .bl span{padding:3px 12px;border-radius:999px;background:color-mix(in srgb,var(--phc) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--phc) 50%,transparent)}
+  .arrow{position:absolute;top:36px;height:14px}
+  .arrow .ln{position:absolute;left:0;right:0;top:6px;height:2px;background:var(--ac);border-radius:2px;
+    box-shadow:0 0 10px var(--ac);transform-origin:left;animation:grow .5s cubic-bezier(.3,.7,.2,1) both}
+  .arrow.rtl .ln{transform-origin:right}
+  .arrow.dash .ln{background:repeating-linear-gradient(90deg,var(--ac) 0 8px,transparent 8px 13px);box-shadow:none}
+  .arrow .hd{position:absolute;top:1px;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;
+    animation:fade .2s .45s both}
+  .arrow:not(.rtl) .hd{right:-2px;border-left:10px solid var(--ac)}
+  .arrow.rtl .hd{left:-2px;border-right:10px solid var(--ac)}
+  .arrow .pk{position:absolute;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;
+    box-shadow:0 0 12px 3px var(--ac);animation:fly .5s cubic-bezier(.3,.7,.2,1) both}
+  .arrow.rtl .pk{animation-name:flyr}
+  .arrow .x{position:absolute;top:-6px;font:800 18px/1 var(--mono);color:var(--bad);text-shadow:0 0 10px var(--bad);
+    animation:pop .35s .45s both}
+  .arrow:not(.rtl) .x{right:6px} .arrow.rtl .x{left:6px}
+  @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  /* slanted arrows: a message arrives lower than it left (propagation delay) */
+  .sl{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+  .sl line{stroke:var(--ac);stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 0 4px var(--ac));
+    stroke-dasharray:var(--len);animation:draw .55s cubic-bezier(.3,.7,.2,1) both}
+  .sl.dash line{stroke-dasharray:8 6;filter:none;animation:fade .5s both}
+  .sl polygon{fill:var(--ac);animation:fade .2s .5s both}
+  @keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+  .pk2{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;background:#fff;opacity:0;
+    box-shadow:0 0 12px 3px var(--ac);offset-rotate:0deg;animation:travel .55s cubic-bezier(.3,.7,.2,1)}
+  @keyframes travel{from{offset-distance:0%;opacity:1}88%{opacity:1}to{offset-distance:100%;opacity:0}}
+  .x2{position:absolute;transform:translate(-50%,-50%);font:800 18px/1 var(--mono);color:var(--bad);
+    text-shadow:0 0 10px var(--bad);animation:pop .35s .45s both}
+  .lbl2{position:absolute;display:flex;align-items:baseline;gap:7px;white-space:nowrap;transform-origin:50% 100%;
+    animation:fade .35s .1s both;pointer-events:none}
+  .lbl2 b{font-size:12.5px;color:var(--ink)}
+  .lbl2 .f{font:11px var(--mono);color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);
+    border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);padding:0 6px;border-radius:5px}
+  .nt2{position:absolute;font-size:10.5px;color:var(--ink2);white-space:nowrap;transform-origin:50% 0;
+    animation:fade .3s .4s both}
+  .nt2.bad{color:var(--bad);font-weight:600}
+  /* time: offset from the start of the phase (left margin) and measured durations (on the arrow) */
+  .tm{position:absolute;left:-14px;top:4px;font:10px var(--mono);color:var(--muted);white-space:nowrap;
+    padding:1px 5px;border-radius:5px;background:rgba(10,14,22,.8);cursor:default}
+  .row.note .tm,.row.big .tm{top:10px}
+  .tb{font:600 10.5px var(--mono);color:var(--ink);white-space:nowrap;padding:1px 7px;border-radius:999px;
+    background:color-mix(in srgb,var(--ac) 22%,var(--bg));border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);
+    animation:pop .3s .5s both}
+  .tb:empty{display:none}
+  @keyframes fly{from{left:0;opacity:1}90%{opacity:1}to{left:calc(100% - 10px);opacity:0}}
+  @keyframes flyr{from{left:calc(100% - 10px);opacity:1}90%{opacity:1}to{left:0;opacity:0}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  /* 'scale' (not transform) so it composes with the translateX used for placement */
+  @keyframes pop{0%{scale:0}70%{scale:1.15}100%{scale:1}}
+  .lbl{position:absolute;top:6px;display:flex;justify-content:center;align-items:baseline;gap:8px;
+    white-space:nowrap;animation:fade .35s .1s both;pointer-events:none}
+  .lbl b{font-size:12.5px;color:var(--ink)}
+  .lbl .f{font:11px var(--mono);color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);
+    border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);padding:0 6px;border-radius:5px}
+  .nt{position:absolute;top:52px;font-size:10.5px;color:var(--ink2);white-space:nowrap;animation:fade .3s .4s both;
+    transform:translateX(-50%)}
+  .nt.bad{color:var(--bad);font-weight:600}
+  .pill{position:absolute;top:8px;padding:4px 11px;border-radius:999px;font-size:11.5px;white-space:nowrap;
+    border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);background:color-mix(in srgb,var(--ac) 13%,var(--bg));
+    color:var(--ink);animation:pop .35s both}
+  .pill small{color:var(--ink2);margin-left:6px}
+  .pill.bad{--ac:var(--bad)} .pill.bad b{color:var(--bad)}
+  .scn{position:absolute;top:5px;font-size:11px;color:var(--muted);font-style:italic;white-space:nowrap;animation:fade .3s both}
+  .keybar{position:absolute;top:12px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px;
+    transform:translateX(-50%);padding:0 18px;
+    background:linear-gradient(90deg,rgba(255,204,77,.08),rgba(255,204,77,.22),rgba(255,204,77,.08));
+    border:1px solid rgba(255,204,77,.6);box-shadow:0 0 26px rgba(255,204,77,.28);color:var(--gold);font-weight:700;font-size:13px;
+    animation:pop .45s both;white-space:nowrap}
+  .keybar.bad{background:linear-gradient(90deg,rgba(255,92,108,.08),rgba(255,92,108,.24),rgba(255,92,108,.08));
+    border-color:rgba(255,92,108,.7);box-shadow:0 0 26px rgba(255,92,108,.3);color:var(--bad)}
+  .keybar code{font-size:11px;color:var(--ink);opacity:.8;font-weight:500}
+  .empty{color:var(--ink2);text-align:center;padding:60px 20px}
+  .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+  .speed{display:flex;gap:4px}
+  .speed button{padding:3px 8px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink2);font-size:11px}
+  .speed button.on{background:var(--c);color:#fff;border-color:var(--c)}
+
+  /* ---------- right column ---------- */
+  aside{display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto;padding-right:2px}
+  aside > .panel{flex-shrink:0}   /* scroll the column instead of squashing its panels */
+  aside::-webkit-scrollbar{width:6px} aside::-webkit-scrollbar-thumb{background:#243049;border-radius:6px}
+  .scene{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px 16px;min-height:120px}
+  .who{position:relative;width:104px;border-radius:14px;background:#0b111d;border:1px solid var(--line);padding:6px;transition:.3s}
+  .who img{width:100%;display:block}
+  .who.ok{border-color:var(--ok);box-shadow:0 0 20px rgba(53,212,154,.35)}
+  .who.fake{border-color:var(--bad);box-shadow:0 0 22px rgba(255,92,108,.45);animation:shake .5s}
+  .who .bdg{position:absolute;top:6px;left:6px;right:6px;text-align:center;font-size:10px;font-weight:800;letter-spacing:.06em;
+    padding:2px 0;border-radius:6px}
+  .who.ok .bdg{background:var(--ok);color:#04130d} .who.fake .bdg{background:var(--bad);color:#fff}
+  @keyframes shake{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+  .atk{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px 16px}
+  .ab{text-align:left;padding:9px 10px;border-radius:11px;border:1px solid color-mix(in srgb,var(--v) 35%,var(--line));
+    background:color-mix(in srgb,var(--v) 7%,var(--panel2));color:var(--ink);transition:.2s}
+  .ab:hover{border-color:var(--v);box-shadow:0 0 16px rgba(255,92,108,.25)}
+  .ab b{display:block;font-size:12.5px} .ab span{display:block;font-size:10.5px;color:var(--ink2);line-height:1.35;margin-top:2px}
+  .ab:disabled{opacity:.45;cursor:not-allowed}
+  .atk .wide{grid-column:1/-1;display:flex;gap:8px;align-items:stretch}
+  .atk .wide .ab{flex:1}
+  .atk select{max-width:150px}
+  select{background:#0b111d;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font:inherit;font-size:12px}
+  .tabs{display:flex;gap:6px;padding:10px 16px 0}
+  .tabs button{background:transparent;border:1px solid var(--line);color:var(--ink2);border-radius:8px;padding:4px 10px;font-size:11.5px}
+  .tabs button.on{color:var(--ink);border-color:var(--c)}
+  .tbl{padding:10px 16px 14px;font:11px var(--mono);max-height:230px;overflow:auto}
+  .tbl table{width:100%;border-collapse:collapse}
+  .tbl th{text-align:left;color:var(--ink2);font-weight:600;padding:3px 6px 3px 0;border-bottom:1px solid var(--line);vertical-align:bottom;font-family:ui-sans-serif,system-ui}
+  .tbl td{padding:4px 6px 4px 0;border-bottom:1px solid rgba(34,44,64,.6);white-space:nowrap}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .chips code{font-size:10.5px;padding:1px 7px;border-radius:5px}
+  .chips.y code{color:var(--ok);background:rgba(53,212,154,.1)} .chips.n code{color:var(--bad);background:rgba(255,92,108,.1)}
+  .cap{font:600 10.5px ui-sans-serif,system-ui;color:var(--ink2);margin-top:10px;text-transform:uppercase;letter-spacing:.07em}
+
+  /* ---------- overlays ---------- */
+  #ovl{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,7,12,.72);backdrop-filter:blur(6px);z-index:50}
+  #ovl.show{display:grid;animation:fade .25s}
+  .card{width:min(760px,92vw);border-radius:22px;padding:28px 30px;background:linear-gradient(180deg,#121a2b,#0c111c);
+    border:1px solid var(--line);text-align:center;animation:pop .45s both;position:relative}
+  .card.good{border-color:rgba(53,212,154,.6);box-shadow:0 0 80px rgba(53,212,154,.25)}
+  .card.gold{border-color:rgba(255,204,77,.6);box-shadow:0 0 80px rgba(255,204,77,.22)}
+  .card.bad{border-color:rgba(255,92,108,.7);box-shadow:0 0 80px rgba(255,92,108,.3)}
+  .card .big{font-size:30px;font-weight:800;letter-spacing:.01em;margin:6px 0}
+  .card.gold .big{color:var(--gold)} .card.bad .big{color:var(--bad)} .card.good .big{color:var(--ok)}
+  .card .sm{color:var(--ink2);font-size:14px}
+  .card .duo{display:flex;align-items:center;justify-content:center;gap:26px;margin:18px 0 10px}
+  .card .duo figure{margin:0;width:150px}
+  .card .duo figure img,.card .duo figure svg{width:100%;height:auto;display:block;border-radius:14px;background:#0b111d;border:1px solid var(--line)}
+  .card .duo figcaption{margin-top:6px;font-size:12px;color:var(--ink2)}
+  .card .mid{font-size:40px;filter:drop-shadow(0 0 16px currentColor)}
+  .card.gold .mid{color:var(--gold)} .card.bad .mid{color:var(--bad)}
+  .fps{display:flex;justify-content:center;gap:10px;margin-top:6px;font:12px var(--mono)}
+  .fps span{padding:3px 10px;border-radius:7px;background:rgba(255,204,77,.12);color:var(--gold)}
+  .hex{font:11.5px/1.7 var(--mono);text-align:left;background:#0a0f19;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px;word-break:break-all}
+  .hex b{color:var(--bad);background:rgba(255,92,108,.15);border-radius:3px}
+  .hex .k{color:var(--ink2);display:inline-block;width:70px}
+  .card .close{position:absolute;top:12px;right:14px;background:transparent;border:0;color:var(--ink2);font-size:20px}
+  .card .go{margin-top:16px;padding:10px 18px;border-radius:11px;border:0;background:var(--c);color:#fff;font-weight:700}
+  #toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:40;width:360px}
+  .toast{border-radius:13px;padding:11px 14px;background:#101829;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4);
+    animation:slide .35s both;font-size:13px}
+  .toast.ok{border-color:rgba(53,212,154,.6)} .toast.bad{border-color:rgba(255,92,108,.6)}
+  .toast b{display:block} .toast.ok b{color:var(--ok)} .toast.bad b{color:var(--bad)}
+  .toast span{color:var(--ink2);font-size:12px}
+  @keyframes slide{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <div><h1><span class="nm">FirstFrame</span><small>avatar authentication console</small></h1>
+      <div class="sub">IT-429 Number Theory and Cryptography · Course Project <span id="sid" class="mono" hidden></span></div></div>
+  </div>
+  <div class="steps" id="steps"></div>
+  <div class="conn"><span class="dot" id="dot"></span><span id="stat">connecting…</span></div>
+  <button class="hbtn" id="btnNotation" title="Switch between plain English and the paper's variable names">Paper notation</button>
+  <button class="hbtn" id="btnPresent">▶ Presenter</button>
+  <button class="hbtn" id="btnClear" title="Clear the flow diagram">Clear</button>
+</header>
+
+<div id="presenter">
+  <div class="num" id="pNum">1 / 9</div>
+  <div class="txt"><div class="t1" id="pT1"></div><div class="t2" id="pT2"></div></div>
+  <span class="tick" id="pTick">✔ done</span>
+  <div class="pdots" id="pDots"></div>
+  <button class="hbtn" id="pBack">◀</button>
+  <button class="hbtn on" id="pNext">Next ▶</button>
+</div>
+
+<main>
+  <section class="panel" id="stage">
+    <div class="ptitle">Protocol flow <span class="sp"></span>
+      <span style="text-transform:none;letter-spacing:0;font-weight:500">playback</span>
+      <div class="speed" id="speed"><button data-s="0.5">½×</button><button data-s="1" class="on">1×</button><button data-s="3">3×</button></div>
+    </div>
+    <div class="lanes" id="lanes"></div>
+    <div id="flow"><div class="empty"><b>Waiting for the first message…</b>Register a user on a device page and every protocol message will animate here.</div></div>
+  </section>
+
+  <aside>
+    <section class="panel" id="pScene">
+      <div class="ptitle">Metaverse scene <span class="sp"></span><span id="sessions" style="text-transform:none;letter-spacing:0;font-weight:500"></span></div>
+      <div class="scene" id="scene"><div class="empty" style="padding:30px 0">Nobody in the scene yet.</div></div>
+    </section>
+
+    <section class="panel" id="pAttack">
+      <div class="ptitle">Attacker toolkit</div>
+      <div class="atk">
+        <button class="ab" data-atk="tamper"><b>Forged login</b><span data-plain="fabricated request, no credentials" data-paper="MS1/MS2 without any secrets">fabricated request, no credentials</span></button>
+        <button class="ab" data-atk="stale"><b>Stale timestamp</b><span data-plain="expired timestamp" data-paper="T1 outside the ΔT window">expired timestamp</span></button>
+        <button class="ab" data-atk="clone"><b>Clone registration</b><span data-plain="duplicate registration (Sybil)" data-paper="Sybil: reuse an avatar name">duplicate registration (Sybil)</span></button>
+        <button class="ab" data-atk="notify"><b>Forged notify</b><span data-plain="commitments without a session" data-paper="Harvest D3/D4 without SK">commitments without a session</span></button>
+        <div class="wide"><button class="ab" data-atk="replay"><b>Replay a login</b><span data-plain="retransmit a captured login" data-paper="resend recorded MSG1">retransmit a captured login</span></button>
+          <select id="rpdev" title="whose login to replay"></select></div>
+        <div class="wide"><button class="ab" data-atk="deepfake"><b>Deepfake an avatar</b><span data-plain="forged avatar appearance" data-paper="GAN reconstruction in the scene">forged avatar appearance</span></button>
+          <div style="display:flex;flex-direction:column;gap:6px"><select id="dfavt"></select>
+            <select id="dferr"><option value="0.01">close copy (1% off)</option><option value="0.001">very close (0.1% off)</option><option value="0" title="Only the look is copied; the real avatar still answers, so this one passes">pixel-perfect (look only)</option></select></div></div>
+        <div class="wide"><button class="ab" data-atk="takeover"><b>Take over with a perfect copy</b><span data-plain="identical appearance + interception" data-paper="perfect Img clone + Dolev-Yao interception">identical appearance + interception</span></button>
+          <select id="toavt" title="who to impersonate"></select></div>
+      </div>
+    </section>
+
+    <section class="panel" id="pStore">
+      <div class="tabs"><button data-tab="db" class="on">What the server stores</button><button data-tab="chain">Blockchain</button></div>
+      <div class="tbl" id="tDb"></div>
+      <div class="tbl" id="tChain" hidden></div>
+    </section>
+  </aside>
+</main>
+
+<footer title="Implements Chen et al., “Privacy-Preserving Avatar Authentication in the Metaverse via First-Image Commitments”, IEEE IoT Journal, 2026">
+  <span>© 2026 FirstFrame</span><span class="sep">|</span><span>Developers: Aryan Deshmukh <a href="https://github.com/MappleLeafed" target="_blank" rel="noopener">@MappleLeafed</a> · Utkarsh Shukla <a href="https://github.com/Shukla070" target="_blank" rel="noopener">@Shukla070</a> · Aaryan Reddy <a href="https://github.com/lichtbach7" target="_blank" rel="noopener">@lichtbach7</a></span>
+  <span class="sep">|</span><span>IT-429 Number Theory and Cryptography · Course Project</span>
+</footer>
+
+<div id="ovl"></div>
+<div id="toasts"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const PH = {
+  'IV-B': {name:'Registration', plain:'Registration', fig:'Fig. 2', col:'var(--b)'},
+  'IV-C': {name:'Login & mutual authentication', plain:'Login', fig:'Fig. 3', col:'var(--c)'},
+  'IV-D': {name:'Avatar-to-avatar authentication', plain:'Avatar authentication', fig:'Fig. 4', col:'var(--d)'},
+  'V':    {name:'Attacks from the threat model', plain:'Attacks', fig:'Sec. V', col:'var(--v)'},
+};
+
+/* ---------- plain English vs the paper's notation ---------- */
+let paper = false;
+try { paper = localStorage.getItem('notation') === 'paper'; } catch (e) {}
+const REASONS = [
+  [/Timestamp expired|not fresh/i, 'timestamp expired'],
+  [/Replayed/i, 'replay detected'],
+  [/Notification authentication failed/i, 'no valid session — rejected'],
+  [/^Authentication failed/i, 'authentication proof invalid'],
+  [/already registered/i, 'avatar already registered'],
+  [/already anchored/i, 'that identity is already on the blockchain'],
+  [/Integrity Check/i, 'local credential check failed'],
+  [/Fuzzy Extractor/i, 'biometric mismatch'],
+  [/MS[56] mismatch/i, 'proof invalid — not the registered avatar'],
+  [/Timed out/i, 'no response (timeout)'],
+  [/not visible in the scene/i, 'that avatar is not in the scene'],
+];
+function plainReason(t){
+  t = String(t || '').replace('Avatar authentication failed: ', '');
+  if (paper) return t;
+  for (const [re, txt] of REASONS) if (re.test(t)) return txt;
+  return t;
+}
+const T = ev => paper ? ev.title : (ev.plain || ev.title);                         // arrow / pill title
+const N = ev => paper ? ev.note : (ev.ok ? (ev.explain || '') : plainReason(ev.note));  // line under it
+const GLOSS = {
+  avt_i: 'Avatar ID', RID_i: 'Server-side identifier', D1: 'Login secret', FI_i: 'First-image commitment', x3: 'Commitment nonce',
+  HID_i: 'Pseudonym', PK_i: 'Public key', ID_i: 'Username', PW_i: 'Password', BIO_i: 'Biometric',
+  r_i: 'Biometric key', sigma_i: 'Helper data', sk_i: 'Private key', SK_ij: 'Avatar session key',
+};
+const G = f => paper ? f : (GLOSS[f] || f);
+const ICON = {
+  SS: '<svg viewBox="0 0 24 24" fill="none" stroke="#4c8dff" stroke-width="1.8"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><circle cx="8" cy="6.5" r="1" fill="#4c8dff"/><circle cx="8" cy="17.5" r="1" fill="#4c8dff"/></svg>',
+  Ledger: '<svg viewBox="0 0 24 24" fill="none" stroke="#2ec4b6" stroke-width="1.8"><rect x="2.5" y="8" width="7" height="8" rx="2"/><rect x="14.5" y="8" width="7" height="8" rx="2"/><path d="M9.5 12h5"/></svg>',
+  Attacker: '<svg viewBox="0 0 24 24" fill="none" stroke="#ff5c6c" stroke-width="1.8"><path d="M4 10c0-4 3.6-7 8-7s8 3 8 7v3c0 3-2 5-4 5v3H8v-3c-2 0-4-2-4-5z"/><circle cx="9" cy="11" r="1.6" fill="#ff5c6c"/><circle cx="15" cy="11" r="1.6" fill="#ff5c6c"/></svg>',
+};
+
+/* ================= state ================= */
+let users = [];            // avatar names, in registration order
+let lanes = [];            // lane ids in display order
+let played = [];           // events already drawn
+let queue = [];            // events waiting to be animated
+let lastId = 0, speed = 1, lastPhase = null;
+let allEvents = [];        // every event since load (presenter checks)
+let devices = {}, sceneNow = {}, forged = new Set(), verified = {};
+const pendingKeys = {};
+const handshakeStart = {}; // "A>B" -> server time the first avatar message of a handshake was sent
+let phaseStart = null;     // server time the current phase band started
+let lastAt = null;         // server time of the previous drawn step
+const ms = v => v < 10 ? v.toFixed(1) + ' ms' : v < 1000 ? Math.round(v) + ' ms' : (v / 1000).toFixed(2) + ' s';
+function clock(at){ const d = new Date(at * 1000); return d.toLocaleTimeString('en-GB', {hour12: false}) + '.' + String(d.getMilliseconds()).padStart(3, '0'); }
+function gutter(ev){
+  if (!ev.at || phaseStart == null) return '';
+  return `<div class="tm" title="server clock ${clock(ev.at)}">+${(ev.at - phaseStart).toFixed(3)} s</div>`;
+}
+function badgeText(ev){
+  // Server replies: how long the server worked on the request.
+  // Everything else: time since the previous step (the sender's processing + the network).
+  if (ev.server_ms != null) return `⏱ server took ${ms(ev.server_ms)}`;
+  if (lastAt != null && ev.at != null && ev.at >= lastAt) return `⏱ +${ms((ev.at - lastAt) * 1000)}`;
+  return '';
+}    // fp -> {row, avt}
+
+/* ================= lanes ================= */
+function laneOrder(){
+  const u = users.slice();
+  return u.length ? [u[0], 'SS', ...u.slice(1), 'Ledger', 'Attacker'] : ['SS', 'Ledger', 'Attacker'];
+}
+function laneX(id){
+  const i = lanes.indexOf(id);
+  return i < 0 ? null : (i + 0.5) / lanes.length * 100;
+}
+function laneColor(id){ return id === 'SS' ? 'var(--c)' : id === 'Ledger' ? 'var(--b)' : id === 'Attacker' ? 'var(--v)' : 'var(--d)'; }
+function renderLanes(){
+  const box = $('#lanes');
+  box.style.gridTemplateColumns = `repeat(${lanes.length}, 1fr)`;
+  box.innerHTML = lanes.map(id => {
+    const special = ICON[id];
+    const role = paper
+      ? (id === 'SS' ? 'scenario server' : id === 'Ledger' ? 'blockchain' : id === 'Attacker' ? 'Dolev-Yao adversary' : 'user device SD')
+      : (id === 'SS' ? 'metaverse server' : id === 'Ledger' ? 'public ledger' : id === 'Attacker' ? 'network adversary' : 'user\'s device');
+    const ic = special || `<img src="/api/avatar.svg?avt=${encodeURIComponent(id)}&label=&uid=l${esc(id)}&_=${Date.now()}" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(id[3]||id[0])}'}))">`;
+    return `<div class="lanehd" data-lane="${esc(id)}" style="--lc:${laneColor(id)}"><div class="ic">${ic}</div>
+      <div class="nm">${esc(id === 'SS' ? (paper ? 'SSj' : 'Server') : id === 'Ledger' ? (paper ? 'Ledger' : 'Blockchain') : id)}</div><div class="rl">${role}</div></div>`;
+  }).join('');
+  const bg = lanes.map((_, i) => {
+    const x = (i + 0.5) / lanes.length * 100;
+    return `linear-gradient(90deg,transparent calc(${x}% - 1px),var(--lane) calc(${x}% - 1px),var(--lane) calc(${x}% + 1px),transparent calc(${x}% + 1px))`;
+  }).join(',');
+  $('#flow').style.setProperty('--lanes-bg', bg);
+}
+function ensureLanes(ev){
+  let changed = false;
+  for (const a of [ev.from, ev.to]){
+    if (!a || a === 'SS' || a === 'Ledger' || a === 'Attacker' || a === 'Unknown' || a === '?') continue;
+    if (!users.includes(a)){ users.push(a); changed = true; }
+  }
+  if (changed || !lanes.length){ lanes = laneOrder(); renderLanes(); redraw(); }
+}
+function pulse(id){
+  const el = document.querySelector(`.lanehd[data-lane="${CSS.escape(id)}"]`);
+  if (!el) return;
+  el.classList.add('act'); setTimeout(() => el.classList.remove('act'), 700);
+}
+
+/* ================= drawing ================= */
+function place(x){  // keeps pills inside the stage near the edges
+  if (x < 14) return `left:${x}%;transform:translateX(-18%)`;
+  if (x > 86) return `left:${x}%;transform:translateX(-82%)`;
+  return `left:${x}%;transform:translateX(-50%)`;
+}
+function rowFor(ev){
+  const col = (PH[ev.phase] || {}).col || 'var(--c)';
+  const who = ev.from === 'Unknown' || ev.from === '?' ? 'Attacker' : ev.from;
+  if (ev.kind === 'msg'){
+    const a = laneX(who), b = laneX(ev.to);
+    if (a == null || b == null) return null;
+    const ac = ev.ok ? (who === 'Attacker' ? 'var(--v)' : col) : 'var(--bad)';
+    const fields = paper ? (ev.fields || []).map(f => `<span class="f">${esc(f)}</span>`).join('') : '';
+    const nt = N(ev);
+    // Pixel geometry: leaves the sender's lane at Y1, reaches the receiver's lane lower at Y2
+    const W = rowWidth(), Y1 = 26, Y2 = 66;
+    const x1 = a / 100 * W, x2 = b / 100 * W, dx = x2 - x1, dy = Y2 - Y1, len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len, hx = x2 - ux * 9, hy = Y2 - uy * 9;
+    const head = `${x2},${Y2} ${hx - uy * 5},${hy + ux * 5} ${hx + uy * 5},${hy - ux * 5}`;
+    const tilt = Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI * Math.sign(dx);   // text stays readable
+    const xm = (x1 + x2) / 2, ym = (Y1 + Y2) / 2;
+    const label = `<div class="lbl2" style="left:${xm}px;top:${ym - 6}px;transform:translate(-50%,-100%) rotate(${tilt}deg)">
+      <b>${esc(T(ev))}</b>${fields}<span class="tb">${esc(badgeText(ev))}</span></div>`;
+    const note = nt ? `<div class="nt2 ${ev.ok ? '' : 'bad'}" style="left:${xm}px;top:${ym + 6}px;transform:translate(-50%,0) rotate(${tilt}deg)">${ev.ok ? '' : '✖ '}${esc(nt)}</div>` : '';
+    if (/^1 · /.test(ev.title) && ev.via) handshakeStart[`${ev.from}>${ev.to}`] = ev.at;
+    return `<div class="row msg" data-id="${ev.id}" style="--ac:${ac}">${gutter(ev)}${label}
+      <svg class="sl ${ev.via ? 'dash' : ''}" width="${W}" height="84" style="--len:${len}">
+        <line x1="${x1}" y1="${Y1}" x2="${hx}" y2="${hy}"/><polygon points="${head}"/></svg>
+      <div class="pk2" style="offset-path:path('M ${x1} ${Y1} L ${x2} ${Y2}')"></div>
+      ${ev.ok ? '' : `<div class="x2" style="left:${x2}px;top:${Y2}px">✖</div>`}${note}</div>`;
+  }
+  if (ev.kind === 'note' || ev.kind === 'attack'){
+    const x = laneX(ev.kind === 'attack' ? 'Attacker' : who);
+    if (x == null) return null;
+    const bad = !ev.ok || ev.kind === 'attack';
+    const ac = ev.kind === 'attack' ? 'var(--v)' : (ev.ok ? col : 'var(--bad)');
+    const icon = ev.kind === 'attack' ? '⚔ ' : (ev.ok ? '' : '✖ ');
+    return `<div class="row note" style="--ac:${ac}">${gutter(ev)}<div class="pill ${bad && ev.kind !== 'attack' ? 'bad' : ''}" style="${place(x)}">
+      <b>${icon}${esc(T(ev))}</b>${N(ev) ? `<small>${esc(N(ev))}</small>` : ''}</div></div>`;
+  }
+  if (ev.kind === 'scene'){
+    const x = laneX(ev.from); if (x == null) return null;
+    return `<div class="row scene"><div class="scn" style="${place(x)}">${esc(ev.from)} ${esc(ev.title)}</div></div>`;
+  }
+  if (ev.kind === 'outcome'){
+    const a = laneX(ev.from), b = laneX(ev.to);
+    if (a == null || b == null) return null;
+    const lo = Math.min(a, b), w = Math.max(Math.abs(b - a), 12);
+    if (ev.ok) return `<div class="row big" data-fp="${esc(ev.fp)}"><div class="keybar" style="left:${lo + w / 2}%;min-width:${w}%">
+      ✔ ${esc(ev.from)} ${paper ? 'verified' : 'trusts'} ${esc(ev.to)}<code>${paper ? 'SK_ij fp' : 'key fingerprint'} ${esc((ev.fp || '').slice(0, 8))}…</code></div></div>`;
+    return `<div class="row big"><div class="keybar bad" style="left:${lo + w / 2}%;min-width:${w}%">
+      ✖ ${esc(ev.from)} rejected ${esc(ev.to)}<code>${esc(plainReason(ev.note))}</code></div></div>`;
+  }
+  return null;
+}
+function bandFor(phase){
+  const p = PH[phase]; if (!p) return '';
+  const label = paper ? `${phase} · ${p.name} · ${p.fig}` : `Step ${ORDER.indexOf(phase) + 1} · ${p.plain}`;
+  return `<div class="row band" style="--phc:${p.col}"><div class="bl"><span>${esc(label)}</span></div></div>`;
+}
+function draw(ev, animate){
+  const flow = $('#flow');
+  if (!played.length || flow.querySelector('.empty')) flow.innerHTML = '';
+  let html = '';
+  if (ev.phase !== lastPhase && ev.kind !== 'scene'){ html += bandFor(ev.phase); lastPhase = ev.phase; phaseStart = ev.at; lastAt = null; }
+  if (ev.kind === 'outcome' && ev.ok && ev.fp && pendingKeys[ev.fp]) html = '';
+  // Merge the second half of a successful key agreement into one bar
+  if (ev.kind === 'outcome' && ev.ok && ev.fp && pendingKeys[ev.fp]){
+    const prev = pendingKeys[ev.fp]; delete pendingKeys[ev.fp];
+    const bar = flow.querySelector(`.row[data-fp="${CSS.escape(ev.fp)}"] .keybar`);
+    if (bar){ bar.innerHTML = paper
+      ? `🔑 SK<sub>ij</sub> agreed · ${esc(prev.avt)} ⇄ ${esc(ev.from)} <code>fp ${esc(ev.fp.slice(0, 8))} = ${esc(ev.fp.slice(0, 8))}</code>`
+      : `🔑 ${esc(prev.avt)} and ${esc(ev.from)} mutually authenticated · session key established <code>key fingerprints match</code>`;
+      const t0 = handshakeStart[`${prev.avt}>${ev.from}`] ?? handshakeStart[`${ev.from}>${prev.avt}`];
+      if (t0 != null) bar.insertAdjacentHTML('beforeend', `<code>⏱ handshake ${ms((ev.at - t0) * 1000)}</code>`);
+      bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; keepInside(bar); }
+    return;
+  }
+  const row = rowFor(ev);
+  if (!row && !html) return;
+  flow.insertAdjacentHTML('beforeend', html + (row || ''));
+  if (ev.kind !== 'scene') lastAt = ev.at;
+  const bar = flow.lastElementChild && flow.lastElementChild.querySelector('.keybar');
+  if (bar) keepInside(bar);
+  if (ev.kind === 'outcome' && ev.ok && ev.fp) pendingKeys[ev.fp] = {avt: ev.from};
+  if (!animate) flow.querySelectorAll('.row:last-child *').forEach(n => n.style.animation = 'none');
+  flow.scrollTop = flow.scrollHeight;
+}
+function keepInside(el){
+  // Wide bars centred between two lanes can spill past the panel edge: shift them back in
+  // (layout sizes, not getBoundingClientRect: the bar may still be scaling in)
+  const W = el.parentElement.clientWidth, cx = parseFloat(el.style.left) / 100 * W, half = el.offsetWidth / 2;
+  const shift = cx - half < 8 ? 8 - (cx - half) : cx + half > W - 8 ? W - 8 - (cx + half) : 0;
+  el.style.transform = shift ? `translateX(calc(-50% + ${shift}px))` : 'translateX(-50%)';
+}
+function rowWidth(){
+  const f = $('#flow');
+  return Math.max(200, f.clientWidth - 32);   // #flow has 16px side padding
+}
+let resizeTimer = null;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(redraw, 200); });
+function redraw(){
+  phaseStart = null; lastAt = null;
+  const flow = $('#flow');
+  flow.innerHTML = ''; lastPhase = null;
+  for (const k in pendingKeys) delete pendingKeys[k];
+  played.forEach(ev => draw(ev, false));
+  if (!played.length) flow.innerHTML = '<div class="empty"><b>Waiting for the first message…</b>Register a user on a device page and every protocol message will animate here.</div>';
+}
+
+/* ================= playback ================= */
+function delayFor(ev){
+  const base = ev.kind === 'msg' ? 520 : ev.kind === 'outcome' ? 700 : ev.kind === 'scene' ? 120 : 320;
+  const hurry = queue.length > 14 ? 4 : queue.length > 6 ? 2 : 1;
+  return base / speed / hurry;
+}
+function pump(){
+  if (!queue.length){ setTimeout(pump, 120); return; }
+  const ev = queue.shift();
+  ensureLanes(ev);
+  played.push(ev);
+  draw(ev, true);
+  if (ev.from) pulse(ev.from === 'Unknown' ? 'Attacker' : ev.from);
+  if (ev.to) setTimeout(() => pulse(ev.to), 250 / speed);
+  react(ev);
+  setTimeout(pump, delayFor(ev));
+}
+
+/* ================= reactions (overlays, badges, toasts) ================= */
+const outcomes = {};   // fp -> [events]
+function react(ev){
+  setPhase(ev.phase);
+  if (ev.kind === 'attack' && ev.victim) markVictim(ev);
+  if (ev.kind === 'scene' && ev.title === 'genuine avatar restored'){ forged.delete(ev.from); paintScene(); }
+  if (ev.kind === 'attack_result'){
+    toast(ev.ok ? 'ok' : 'bad', `${ev.ok ? '🛡 Blocked' : '⚠ Got through'} · ${ev.title}`, plainReason(ev.note));
+  }
+  if (ev.kind === 'note' && !ev.ok && ev.title === 'Refused on the device'){
+    toast('ok', `🛡 ${ev.from}: rejected locally`, `${plainReason(ev.note)} — nothing transmitted`);
+  }
+  if (ev.kind === 'outcome'){
+    if (ev.ok){
+      verified[ev.from] = Date.now(); paintScene();
+      (outcomes[ev.fp] = outcomes[ev.fp] || []).push(ev);
+      if (outcomes[ev.fp].length === 2) showKeyOverlay(outcomes[ev.fp]);
+    } else {
+      showRejectOverlay(ev);
+    }
+  }
+}
+function toast(kind, title, sub){
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind;
+  t.innerHTML = `<b>${esc(title)}</b><span>${esc(sub || '')}</span>`;
+  $('#toasts').prepend(t);
+  setTimeout(() => { t.style.transition = '.4s'; t.style.opacity = 0; setTimeout(() => t.remove(), 400); }, 6000);
+}
+let ovlTimer = null;
+function overlay(html, cls, ms){
+  const o = $('#ovl');
+  o.innerHTML = `<div class="card ${cls}"><button class="close" onclick="closeOvl()">×</button>${html}</div>`;
+  o.classList.add('show');
+  clearTimeout(ovlTimer);
+  if (ms) ovlTimer = setTimeout(closeOvl, ms);
+}
+function closeOvl(){ $('#ovl').classList.remove('show'); }
+$('#ovl').onclick = e => { if (e.target.id === 'ovl') closeOvl(); };
+const avImg = (avt, uid) => `<img src="/api/avatar.svg?avt=${encodeURIComponent(avt)}&uid=${uid}&_=${Date.now()}" alt="${esc(avt)}">`;
+function showKeyOverlay(pair){
+  const [a, b] = pair;
+  overlay(`<div class="sm">${paper ? 'Phase IV-D · Fig. 4' : 'Avatar authentication'}</div><div class="big">Mutual authentication succeeded</div>
+    <div class="sm">${paper ? 'Each avatar proved its appearance matches the first-image commitment FI registered on SS<sub>j</sub>.'
+      : 'Each avatar proved that its current appearance matches its first-image commitment.'}</div>
+    <div class="duo"><figure>${avImg(a.from, 'ka')}<figcaption>${esc(a.from)}</figcaption></figure>
+      <div class="mid">🔑</div><figure>${avImg(b.from, 'kb')}<figcaption>${esc(b.from)}</figcaption></figure></div>
+    <div class="sm">${paper ? 'Both derived the same session key SK<sub>ij</sub> = h(D6 ‖ D8). Only fingerprints are shown — the key never left the devices.'
+      : 'They now share a session key. Its fingerprints (hashes) match; the key itself never left their devices.'}</div>
+    <div class="fps"><span>${esc(a.fp)}</span><span>=</span><span>${esc(b.fp)}</span></div>`, 'gold', 7000);
+  confetti();
+}
+function showTakeover(avt){
+  overlay(`<div class="sm">${paper ? 'Perfect Img clone + Dolev-Yao interception' : 'Perfect copy + message interception'}</div>
+    <div class="big" style="color:var(--bad)">The attacker now impersonates ${esc(avt)}</div>
+    <div class="duo"><figure>${avImg(avt, 'tg')}<figcaption>${esc(avt)} in the scene — pixel-perfect</figcaption></figure></div>
+    <div class="sm">The appearance is identical, byte for byte, and every message addressed to ${esc(avt)} is intercepted by the attacker.
+      What the attacker <b>does not</b> have is ${esc(avt)}'s keys${paper ? ' (x3, SK_j, sk_j)' : ' (session key and private key)'}.</div>
+    <div class="sm" style="margin-top:12px">Now verify ${esc(avt)} from another device.</div>
+    <button class="go" onclick="closeOvl()">Got it</button>`, 'bad', 0);
+}
+function showRejectOverlay(ev){
+  if (Date.now() - (takenOver[ev.to] || 0) < 120000){
+    overlay(`<div class="sm">${paper ? 'Phase IV-D · impersonation with a perfect clone' : 'Impersonation attempt'}</div><div class="big">✖ Impostor rejected</div>
+      <div class="duo"><figure>${avImg(ev.from, 'ra')}<figcaption>${esc(ev.from)} (verifier)</figcaption></figure>
+        <div class="mid">⛔</div><figure>${avImg(ev.to, 'rb')}<figcaption>"${esc(ev.to)}" — a perfect copy</figcaption></figure></div>
+      <div class="sm"><b style="color:var(--bad)">Identical appearance is not sufficient.</b></div>
+      <div class="sm" style="margin-top:8px">${paper ? `The impostor cannot decrypt D3 (encrypted under SK_j) or compute D6 = D5 · sk_j, so its MS6 is a guess and fails.`
+        : `Impersonating ${esc(ev.to)} also requires ${esc(ev.to)}'s private key and session key, which never left the real ${esc(ev.to)}'s device and the server. The attacker could only guess the final proof.`}</div>`, 'bad', 10000);
+    return;
+  }
+  overlay(`<div class="sm">${paper ? 'Phase IV-D · impersonation attempt' : 'Impersonation attempt'}</div><div class="big">✖ Authentication rejected</div>
+    <div class="duo"><figure>${avImg(ev.from, 'ra')}<figcaption>${esc(ev.from)} (verifier)</figcaption></figure>
+      <div class="mid">⛔</div><figure>${avImg(ev.to, 'rb')}<figcaption>${esc(ev.to)} as seen in the scene</figcaption></figure></div>
+    <div class="sm"><b style="color:var(--bad)">${esc(plainReason(ev.note))}</b></div>
+    <div class="sm" style="margin-top:8px">${paper ? "The appearance captured in the scene no longer hashes to the registered commitment: FI' = h(Img' ‖ x3) ≠ FI."
+      : `The appearance ${esc(ev.from)} captured does not match ${esc(ev.to)}'s first-image commitment, so authentication fails.`}</div>`, 'bad', 9000);
+}
+function showDeepfake(d){
+  const diff = (a, b) => { let o = ''; for (let i = 0; i < a.length; i += 2){ const x = a.slice(i, i + 2), y = b.slice(i, i + 2); o += x === y ? y : `<b>${y}</b>`; } return o; };
+  overlay(`<div class="sm">${paper ? 'Threat model · deepfake (GAN) reconstruction' : 'Forged appearance (deepfake)'}</div><div class="big" style="color:var(--bad)">${esc(d.avt)} has been deepfaked</div>
+    <div class="duo"><figure>${d.svg_genuine}<figcaption>genuine (registered)</figcaption></figure><div class="mid" style="color:var(--bad)">≈</div>
+      <figure>${d.svg_forged}<figcaption>forgery now in the scene</figcaption></figure></div>
+    <div class="sm">Visually identical, yet <b style="color:var(--bad)">${d.bytes_differing} of ${d.bytes_total}</b> ${paper ? 'appearance bytes' : 'appearance features'} differ.</div>
+    <div class="hex"><span class="k">${paper ? 'Img' : 'real'}</span>${esc(d.Img_genuine)}<br><span class="k">${paper ? "Img'" : 'fake'}</span>${diff(d.Img_genuine, d.Img_forged)}</div>
+    <div class="sm" style="margin-top:12px">Now authenticate ${esc(d.avt)} from another device — it must be rejected.</div>
+    <button class="go" onclick="closeOvl()">Got it</button>`, 'bad', 0);
+}
+
+/* ================= attack victims ================= */
+const impostor = new Set(), takenOver = {};   // avt -> time the last takeover started
+function markVictim(ev, quiet){
+  if (ev.released) impostor.delete(ev.victim);
+  else if (ev.impostor){ impostor.add(ev.victim); takenOver[ev.victim] = Date.now(); }
+  else forged.add(ev.victim);
+  if (!quiet) paintScene();
+}
+
+/* ================= confetti ================= */
+function confetti(){
+  const c = $('#confetti'), x = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#ffcc4d', '#35d49a', '#4c8dff', '#a37bff', '#2ec4b6'];
+  const ps = Array.from({length: 160}, () => ({x: innerWidth / 2, y: innerHeight / 2.4, vx: (Math.random() - .5) * 16,
+    vy: Math.random() * -14 - 3, r: Math.random() * 6 + 3, c: cols[Math.random() * cols.length | 0], a: Math.random() * 6}));
+  let t = 0;
+  (function f(){
+    x.clearRect(0, 0, c.width, c.height);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .42; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a);
+      x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+    if (++t < 130) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height);
+  })();
+  setTimeout(() => { t = 999; x.clearRect(0, 0, c.width, c.height); }, 4000);   // also when the tab was in the background
+}
+
+/* ================= phase stepper ================= */
+const ORDER = ['IV-B', 'IV-C', 'IV-D', 'V'];
+const seenPhases = new Set();
+function renderSteps(now){
+  $('#steps').innerHTML = ORDER.map((p, i) => {
+    const cls = p === now ? 'now' : seenPhases.has(p) ? 'done' : '';
+    const name = paper ? `${PH[p].name.split(' ')[0]} ${p}` : PH[p].plain;
+    return `<div class="chip ${cls}" style="--phc:${PH[p].col}"><span class="n">${seenPhases.has(p) && p !== now ? '✓' : i + 1}</span>${esc(name)}</div>`;
+  }).join('');
+}
+let nowPhase = null;
+function setPhase(p){ if (!PH[p]) return; seenPhases.add(p); nowPhase = p; renderSteps(p); }
+renderSteps(null);
+
+/* ================= right column ================= */
+function paintScene(){
+  const names = Object.keys(sceneNow).sort();
+  const box = $('#scene');
+  if (!names.length){ box.innerHTML = '<div class="empty" style="padding:30px 0">Nobody in the scene yet.</div>'; }
+  else {
+    const sig = names.map(n => n + (forged.has(n) ? 'F' : '') + (impostor.has(n) ? 'I' : '') + (Date.now() - (verified[n] || 0) < 20000 ? 'V' : '') + JSON.stringify(sceneNow[n]).length).join('|');
+    if (box.dataset.sig !== sig){
+      box.dataset.sig = sig;
+      box.innerHTML = names.map(n => {
+        const f = forged.has(n), im = impostor.has(n), v = !f && !im && Date.now() - (verified[n] || 0) < 20000;
+        const badge = f ? 'DEEPFAKE' : im ? 'IMPOSTOR IN CONTROL' : v ? '✔ VERIFIED' : '';
+        return `<div class="who ${f || im ? 'fake' : v ? 'ok' : ''}">${badge ? `<div class="bdg">${badge}</div>` : ''}
+          <img src="/api/avatar.svg?avt=${encodeURIComponent(n)}&uid=s${esc(n)}&_=${Date.now()}" alt="${esc(n)}"></div>`;
+      }).join('');
+    }
+  }
+  for (const id of ['#dfavt', '#toavt']){
+    const sel = $(id), cur = sel.value;
+    sel.innerHTML = names.map(n => `<option>${esc(n)}</option>`).join('') || '<option value="">(scene empty)</option>';
+    if (names.includes(cur)) sel.value = cur;
+  }
+}
+function paintDevices(){
+  const sel = $('#rpdev'), cur = sel.value;
+  const on = Object.entries(devices).filter(([, d]) => d.online);
+  sel.innerHTML = on.map(([p, d]) => `<option value="${esc(p)}">${esc(d.avt || p)}</option>`).join('') || '<option value="">no device online</option>';
+  if (on.some(([p]) => p === cur)) sel.value = cur;
+}
+const short = v => v && v.length > 10 ? v.slice(0, 7) + '…' : (v || '—');
+let lastObs = null;
+function paintStore(d){
+  const rows = d.server_db || [];
+  lastObs = d;
+  const cols = ['avt_i', 'RID_i', 'D1', 'FI_i', 'x3'];
+  $('#tDb').innerHTML = (rows.length ? `<table><tr>${cols.map(c => `<th>${esc(G(c))}</th>`).join('')}</tr>` +
+    rows.map(r => `<tr><td>${esc(r.avt_i)}</td><td>${esc(short(r.RID_i))}</td><td>${esc(short(r.D1))}</td><td>${esc(short(r.FI_i))}</td><td>${esc(short(r.x3))}</td></tr>`).join('') + '</table>'
+    : '<div style="color:var(--ink2)">No registrations yet.</div>') +
+    `<div class="cap">Kept on the server</div><div class="chips y">${(d.server_fields || []).map(f => `<code>${esc(G(f))}</code>`).join('')}</div>
+     <div class="cap">Never reaches the server</div><div class="chips n">${(d.never_stored || []).map(f => `<code>${esc(G(f))}</code>`).join('')}</div>`;
+  const ch = d.blockchain || [];
+  $('#tChain').innerHTML = ch.length ? `<table><tr><th>${esc(G('HID_i'))}</th><th>${esc(G('PK_i'))}</th></tr>` +
+    ch.map(e => `<tr><td>${esc(short(e.HID))}</td><td>${esc((e.PK || '').replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '').slice(8, 22))}…</td></tr>`).join('') +
+    `</table><div class="cap">${paper ? 'Only (HID_i, PK_i) — no avatar features, no commitments' : 'Only a pseudonym and a public key — nothing about the avatar'}</div>` : '<div style="color:var(--ink2)">Nothing on the blockchain yet.</div>';
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('#tDb').hidden = b.dataset.tab !== 'db'; $('#tChain').hidden = b.dataset.tab !== 'chain';
+});
+
+/* ================= attacks ================= */
+document.querySelectorAll('[data-atk]').forEach(b => b.onclick = async () => {
+  const kind = b.dataset.atk, body = {};
+  if (kind === 'deepfake'){ body.avt = $('#dfavt').value; body.rel_error = $('#dferr').value; }
+  if (kind === 'replay') body.device = $('#rpdev').value;
+  if (kind === 'takeover') body.avt = $('#toavt').value;
+  b.disabled = true;
+  try {
+    const d = await (await fetch('/api/attack/' + kind, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json();
+    if (d.error) toast('bad', 'Could not run attack', d.error);
+    else if (kind === 'deepfake') showDeepfake(d);
+    else if (kind === 'takeover') showTakeover(d.avt);
+  } catch (e){ toast('bad', 'Attack failed', String(e)); }
+  b.disabled = false;
+});
+
+/* ================= polling ================= */
+// History that happened before this page was opened: draw it instantly, without overlays
+function catchUp(ev){
+  ensureLanes(ev); played.push(ev); draw(ev, false); setPhase(ev.phase);
+  if (ev.kind === 'attack' && ev.victim) markVictim(ev, true);
+  if (ev.kind === 'scene' && ev.title === 'genuine avatar restored') forged.delete(ev.from);
+  if (ev.kind === 'outcome' && ev.ok) (outcomes[ev.fp] = outcomes[ev.fp] || []).push(ev);
+}
+pollEvents.first = true;
+async function pollEvents(){
+  try {
+    const d = await (await fetch('/api/demo/events?after=' + lastId)).json();
+    devices = d.devices || {};
+    paintDevices();
+    for (const ev of d.events){
+      lastId = Math.max(lastId, ev.id); allEvents.push(ev);
+      if (pollEvents.first) catchUp(ev); else queue.push(ev);
+    }
+    pollEvents.first = false;
+    presenterCheck();
+  } catch (e){}
+  setTimeout(pollEvents, 600);
+}
+async function pollObserver(){
+  try {
+    const d = await (await fetch('/api/observer')).json();
+    $('#dot').className = 'dot on';
+    $('#stat').textContent = `${d.sessions.length} active session${d.sessions.length === 1 ? '' : 's'}`;
+    $('#sid').textContent = d.SID_j;
+    sceneNow = d.scene || {};
+    const sig = Object.keys(sceneNow).sort().join('|');
+    if (sig !== pollObserver.sig){ pollObserver.sig = sig; renderLanes(); }   // avatar icons in lane headers
+    paintScene(); paintStore(d);
+    (d.server_db || []).forEach(r => { if (!users.includes(r.avt_i)){ users.push(r.avt_i); lanes = laneOrder(); renderLanes(); redraw(); } });
+  } catch (e){ $('#dot').className = 'dot off'; $('#stat').textContent = 'server unreachable'; }
+  setTimeout(pollObserver, 1500);
+}
+document.querySelectorAll('#speed button').forEach(b => b.onclick = () => {
+  speed = +b.dataset.s; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x === b));
+});
+$('#btnClear').onclick = () => { played = []; queue = []; redraw(); };
+
+/* ================= presenter mode ================= */
+const count = (f) => allEvents.filter(f).length;
+const STEPS = [
+  {t: 'System model', d: 'Two users with their own devices, the metaverse server, a public blockchain, and a network adversary. Open the Alice and Bob device pages.',
+   done: () => Object.values(devices).filter(x => x.online).length >= 2},
+  {t: 'Registration (Fig. 2)', d: 'On each device press Register. The server captures the avatar and stores its first-image commitment; only the pseudonym and public key go on the blockchain.',
+   done: () => new Set(allEvents.filter(e => e.kind === 'msg' && e.title === 'Registration request' && e.ok && e.from !== 'Attacker').map(e => e.from)).size >= 2},
+  {t: 'Server-side storage', d: 'The server stores only the values in green. Passwords, biometrics and private keys (red) never reach it; the blockchain holds only pseudonyms and public keys.',
+   hl: '#pStore', done: null},
+  {t: 'Local credential check', d: 'On Alice\'s device, log in with a wrong password. The integrity check fails on the device — nothing is transmitted.',
+   done: () => count(e => e.kind === 'note' && e.title === 'Refused on the device') > 0},
+  {t: 'Login and mutual authentication (Fig. 3)', d: 'Log in on both devices. The login request carries no username, yet the server authenticates the user and both sides derive a session key.',
+   done: () => new Set(allEvents.filter(e => e.kind === 'msg' && e.title === 'MSG2').map(e => e.to)).size >= 2},
+  {t: 'Avatar authentication (Fig. 4)', d: 'On Alice\'s device, press Authenticate under Bob. Each avatar proves its appearance matches its first-image commitment; they establish a session key.',
+   hl: '#stage', done: () => Object.values(outcomes).some(v => v.length >= 2)},
+  {t: 'Attacks (Sec. V)', d: 'Run the attacks: forged login, expired timestamp, Sybil registration, commitment request without a session, replay. Every one is rejected.',
+   hl: '#pAttack', done: () => count(e => e.kind === 'attack_result') >= 3},
+  {t: 'Deepfake', d: 'Forge Bob\'s avatar, then authenticate him from Alice\'s device. It looks identical, but its appearance no longer matches the commitment — rejected.',
+   hl: '#pAttack', done: () => allEvents.some(e => e.kind === 'outcome' && !e.ok)},
+  {t: 'Impersonation with a perfect copy', d: 'Take over Bob with a perfect copy, then authenticate him from Alice\'s device. The appearance matches and the attacker intercepts Bob\'s messages, but without Bob\'s keys it cannot complete the proof.',
+   hl: '#pAttack', done: () => allEvents.some(e => e.kind === 'outcome' && !e.ok && takenOver[e.to])},
+  {t: 'Summary', d: 'Unlinkable logins, first-image commitments kept on the server, mutual avatar authentication with fresh session keys — and replay, Sybil, deepfake and impersonation attacks all rejected.',
+   done: null},
+];
+let pIdx = 0, presenting = false;
+function renderPresenter(){
+  const s = STEPS[pIdx];
+  $('#pNum').textContent = `${pIdx + 1} / ${STEPS.length}`;
+  $('#pT1').textContent = s.t; $('#pT2').textContent = s.d;
+  $('#pDots').innerHTML = STEPS.map((_, i) => `<i class="${i < pIdx ? 'd' : i === pIdx ? 'c' : ''}"></i>`).join('');
+  document.querySelectorAll('.hl').forEach(n => n.classList.remove('hl'));
+  if (presenting && s.hl) $(s.hl).classList.add('hl');
+  $('#pTick').classList.toggle('show', !!(s.done && s.done()));
+  $('#pNext').textContent = pIdx === STEPS.length - 1 ? 'Finish' : 'Next ▶';
+}
+function presenterCheck(){
+  if (!presenting) return;
+  const s = STEPS[pIdx];
+  const ok = !!(s.done && s.done());
+  $('#pTick').classList.toggle('show', ok);
+}
+$('#btnPresent').onclick = () => {
+  presenting = !presenting;
+  $('#presenter').classList.toggle('show', presenting);
+  document.body.classList.toggle('presenting', presenting);
+  $('#btnPresent').classList.toggle('on', presenting);
+  renderPresenter();
+};
+$('#pNext').onclick = () => { if (pIdx < STEPS.length - 1){ pIdx++; renderPresenter(); } else $('#btnPresent').click(); };
+$('#pBack').onclick = () => { if (pIdx > 0){ pIdx--; renderPresenter(); } };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeOvl();
+  if (!presenting || e.target.tagName === 'SELECT') return;
+  if (e.key === 'ArrowRight') $('#pNext').click();
+  if (e.key === 'ArrowLeft') $('#pBack').click();
+});
+
+function applyNotation(){
+  $('#btnNotation').classList.toggle('on', paper);
+  document.querySelectorAll('[data-plain]').forEach(n => n.textContent = paper ? n.dataset.paper : n.dataset.plain);
+  renderLanes(); renderSteps(nowPhase); redraw();
+  if (lastObs) paintStore(lastObs);
+}
+$('#btnNotation').onclick = () => {
+  paper = !paper;
+  try { localStorage.setItem('notation', paper ? 'paper' : 'plain'); } catch (e) {}
+  applyNotation();
+};
+
+lanes = laneOrder(); renderLanes();
+applyNotation();
+pump(); pollEvents(); pollObserver();
+</script>
+</body>
+</html>

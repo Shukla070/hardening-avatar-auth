@@ -1,0 +1,153 @@
+theory AvatarLoginHardened
+begin
+
+/*
+  The hardened login (this paper, Sect. 6): R1 ephemeral Diffie-Hellman in place of the
+  nonces x4 and x5, and R2's pseudonym carried in MSG1. Symbolic model.
+
+  Abstractions, all stated in the paper:
+  - a mask covering its whole payload, (m) XOR h(k), is modelled as senc(m, h(k)); the
+    partial coverage of drawback D4 is analysed separately;
+  - timestamps are fresh public values, so freshness is modelled and clocks are not;
+    the server's replay cache is the restriction Unique;
+  - the fuzzy extractor is abstracted: the device's stored values open only with the
+    password AND the biometric key (both high-entropy here; off-line guessing of a
+    low-entropy password is the analytical 2^lb |D| term, outside the symbolic model);
+  - the avatar name avt (here $U) and the server identity SID ($S) are public.
+*/
+
+builtins: hashing, symmetric-encryption, diffie-hellman
+
+restriction Equality:
+  "All x y #i. Eq(x, y) @ #i ==> x = y"
+
+restriction Unique:
+  "All x #i #j. Unique(x) @ #i & Unique(x) @ #j ==> #i = #j"
+
+// Registration over the secure channel of Sect. IV-B
+rule Register:
+  [ Fr(~rid), Fr(~d1), Fr(~pw), Fr(~bio) ]
+--[ Registered($U, $S), OnlyOnce(<$U, $S>) ]->
+  [ !ServerRec($S, $U, ~rid, ~d1),
+    !Device($U, $S, senc(<~rid, ~d1>, h(<~pw, ~bio>)), h(<~rid, ~d1, ~pw, ~bio, $U>)),
+    !Pw($U, ~pw), !Bio($U, ~bio) ]
+
+restriction OnlyOnce:
+  "All x #i #j. OnlyOnce(x) @ #i & OnlyOnce(x) @ #j ==> #i = #j"
+
+// MSG1' = {P, MS1', MS2', T1}; R_u = g^r_u replaces x4. The pseudonym is public and does
+// not enter the key, so the trace model sends P^(0); its ratchet is in unlinkability.spthy.
+rule User_Send:
+  let Ru = 'g'^~ru
+      P  = h(<rid, d1, '0'>)
+  in
+  [ !Device(U, S, senc(<rid, d1>, h(<pw, bio>)), ug), !Pw(U, pw), !Bio(U, bio), Fr(~ru), Fr(~t1) ]
+--[ UserSend(U, S, Ru, ~t1) ]->
+  [ Out(<P, senc(<U, Ru>, h(<rid, d1, ~t1>)), h(<rid, d1, U, Ru, ~t1>), ~t1>),
+    UserWait(U, S, rid, d1, ~ru, ~t1) ]
+
+// SS_j resolves P with one lookup, checks MS2', and answers with R_s = g^r_s; r_s is
+// erased (it is never stored in any fact).
+rule Server_Respond:
+  let P   = h(<rid, d1, '0'>)
+      Rs  = 'g'^~rs
+      Z   = Ru^~rs
+      d2  = h(<U, S, Rs>)
+      sk  = h(<U, Ru, d2, Rs, S, d1, Z>)
+  in
+  [ !ServerRec(S, U, rid, d1),
+    In(<P, senc(<U, Ru>, h(<rid, d1, t1>)), ms2, t1>),
+    Fr(~rs), Fr(~t2) ]
+--[ Eq(ms2, h(<rid, d1, U, Ru, t1>)), Unique(ms2),
+    ServerAccept(S, U, Ru, t1, sk) ]->
+  [ Out(<senc(<d2, Rs>, h(<U, d1, ~t2>)), h(<d2, Rs, d1, sk, ~t2>), ~t2>),
+    !Key(sk) ]
+
+rule User_Accept:
+  let Ru = 'g'^~ru
+      sk = h(<U, Ru, d2, Rs, S, d1, Rs^~ru>)
+  in
+  [ UserWait(U, S, rid, d1, ~ru, t1),
+    In(<senc(<d2, Rs>, h(<U, d1, t2>)), ms4, t2>) ]
+--[ Eq(ms4, h(<d2, Rs, d1, sk, t2>)),
+    UserAccept(U, S, Ru, t1, sk) ]->
+  [ !Key(sk) ]
+
+// Compromise
+rule Reveal_Server_Record:
+  [ !ServerRec(S, U, rid, d1) ] --[ RevealServer(S, U) ]-> [ Out(<rid, d1>) ]
+rule Reveal_Device:
+  [ !Device(U, S, hrid, ug) ] --[ RevealDevice(U) ]-> [ Out(<hrid, ug>) ]
+rule Reveal_Password:
+  [ !Pw(U, pw) ] --[ RevealPw(U) ]-> [ Out(pw) ]
+rule Reveal_Biometric:
+  [ !Bio(U, bio) ] --[ RevealBio(U) ]-> [ Out(bio) ]
+rule Reveal_Session_Key:
+  [ !Key(k) ] --[ RevealSK(k) ]-> [ Out(k) ]
+
+lemma executable:
+  exists-trace
+  "Ex U S x t k #i #j. ServerAccept(S, U, x, t, k) @ #i & UserAccept(U, S, x, t, k) @ #j
+     & not (Ex A B #r. RevealServer(A, B) @ #r)
+     & not (Ex A #r. RevealDevice(A) @ #r) & not (Ex A #r. RevealPw(A) @ #r)
+     & not (Ex A #r. RevealBio(A) @ #r) & not (Ex k2 #r. RevealSK(k2) @ #r)"
+
+// Session-key secrecy: any one or two of {device, password, biometric} may leak at any
+// time, other sessions' keys may be revealed (known-key security).
+lemma key_secrecy_user:
+  "All U S x t k #i. UserAccept(U, S, x, t, k) @ #i
+     & not (Ex #r. RevealServer(S, U) @ #r)
+     & not (Ex #a #b #c. RevealDevice(U) @ #a & RevealPw(U) @ #b & RevealBio(U) @ #c)
+     & not (Ex #r. RevealSK(k) @ #r)
+   ==> not (Ex #j. K(k) @ #j)"
+
+// Perfect forward secrecy: every long-term value may leak, but only AFTER the session.
+lemma perfect_forward_secrecy:
+  "All U S x t k #i. UserAccept(U, S, x, t, k) @ #i
+     & not (Ex #r. RevealServer(S, U) @ #r & #r < #i)
+     & not (Ex #a #b #c. RevealDevice(U) @ #a & RevealPw(U) @ #b & RevealBio(U) @ #c
+                          & #a < #i & #b < #i & #c < #i)
+     & not (Ex #r. RevealSK(k) @ #r)
+   ==> not (Ex #j. K(k) @ #j)"
+
+// The user authenticates the server and agrees with it on the key.
+lemma user_authenticates_server:
+  "All U S x t k #i. UserAccept(U, S, x, t, k) @ #i
+   ==> (Ex #j. ServerAccept(S, U, x, t, k) @ #j & #j < #i)
+     | (Ex #r. RevealServer(S, U) @ #r & #r < #i)
+     | (Ex #a #b #c. RevealDevice(U) @ #a & RevealPw(U) @ #b & RevealBio(U) @ #c
+                      & #a < #i & #b < #i & #c < #i)"
+
+// The server authenticates the user's MSG1, injectively: no replay is ever accepted.
+lemma server_authenticates_user_injective:
+  "All U S x t k #i. ServerAccept(S, U, x, t, k) @ #i
+   ==> ((Ex #j. UserSend(U, S, x, t) @ #j & #j < #i)
+        & not (Ex k2 #i2. ServerAccept(S, U, x, t, k2) @ #i2 & not (#i2 = #i)))
+     | (Ex #r. RevealServer(S, U) @ #r & #r < #i)
+     | (Ex #a #b #c. RevealDevice(U) @ #a & RevealPw(U) @ #b & RevealBio(U) @ #c
+                      & #a < #i & #b < #i & #c < #i)"
+
+lemma key_secrecy_server:
+  "All U S x t k #i. ServerAccept(S, U, x, t, k) @ #i
+     & not (Ex #r. RevealServer(S, U) @ #r)
+     & not (Ex #a #b #c. RevealDevice(U) @ #a & RevealPw(U) @ #b & RevealBio(U) @ #c)
+     & not (Ex #r. RevealSK(k) @ #r)
+   ==> not (Ex #j. K(k) @ #j)"
+
+lemma perfect_forward_secrecy_server:
+  "All U S x t k #i. ServerAccept(S, U, x, t, k) @ #i
+     & not (Ex #r. RevealServer(S, U) @ #r & #r < #i)
+     & not (Ex #a #b #c. RevealDevice(U) @ #a & RevealPw(U) @ #b & RevealBio(U) @ #c
+                          & #a < #i & #b < #i & #c < #i)
+     & not (Ex #r. RevealSK(k) @ #r)
+   ==> not (Ex #j. K(k) @ #j)"
+
+// Server compromise BEFORE a session: an attacker holding SS_j's record can pose as SS_j.
+// An exists-trace lemma; 'verified' means the attack exists (expected for any design
+// whose long-term secret is shared and symmetric).
+lemma server_record_allows_impersonation:
+  exists-trace
+  "Ex U S x t k #i #r. UserAccept(U, S, x, t, k) @ #i & RevealServer(S, U) @ #r & #r < #i
+     & not (Ex x2 t2 k2 #j. ServerAccept(S, U, x2, t2, k2) @ #j)"
+
+end

@@ -1,0 +1,4 @@
+# One line-ending convention for everyone (LF in the repository and working tree)
+* text=auto eol=lf
+*.png binary
+*.pdf binary
